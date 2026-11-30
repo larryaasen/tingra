@@ -9,6 +9,7 @@
 
 import SwiftUI
 import TingraEventBus
+import TingraMonitorPlugIns
 import TingraPlugInKit
 
 /// The Overlay Settings window: a section per registered monitor overlay
@@ -53,9 +54,14 @@ struct MonitorOverlaySettingsView: View {
         }
     }
 
-    /// The registered overlays that declare settings, in menu order.
+    /// The registered overlays that declare settings, in menu order, less
+    /// the Tally Border: its width is every tally border's, the shot bank's
+    /// and the multiview tiles' included, so it is set from the View menu
+    /// (``TallyBorderCommands``) rather than as one overlay's value.
     private var providers: [any MonitorOverlayProvider] {
-        model.monitorOverlayCatalog.providers.filter { !$0.parameters.isEmpty }
+        model.monitorOverlayCatalog.providers.filter {
+            !$0.parameters.isEmpty && $0.id != TallyBorderOverlayProvider.overlayID
+        }
     }
 
     /// One overlay's section: its name, then a control per parameter, and

@@ -2,26 +2,19 @@
 
 These rules add to the monorepo root [AGENTS.md](../AGENTS.md), which still applies in full. `CLAUDE.md` in this folder only imports this file (`@AGENTS.md`) and should not be edited separately.
 
-Engine architecture, the package dependency graph, and the data flow rules are in [packages/AGENTS.md](../packages/AGENTS.md). Read it before changing how an app talks to the engine.
+Engine architecture, the package dependency rules, and the data flow rules are in [packages/AGENTS.md](../packages/AGENTS.md). Read it before changing how an app talks to the engine.
 
 ## The Apps
-
-```
-apps/
-  tingra-cli/                   # Headless front end over the engine (see CLI.md)
-  ingest-simulator/             # Local RTMP/SRT test server: pinned MediaMTX + sim.sh; test-only,
-                                #   never linked into the product (see SIMULATOR.md)
-  tingra-app/                   # The SwiftUI/AppKit app: an Xcode project (scheme tingra-app,
-                                #   product Tingra.app, module TingraApp), so the bundle and a stable
-                                #   signature are build settings and one TCC grant survives a rebuild
-  tingra-cameras/               # Standalone "Tingra Cameras" app: camera/microphone picker beside a
-                                #   live preview; an Xcode project, no engine packages; own AGENTS.md
-```
+[README.md](../README.md) lists every app on one line. What it does not say:
+- `tingra-app` is an Xcode project (scheme `tingra-app`, product `Tingra.app`, module `TingraApp`), so the bundle and a stable signature are build settings and one TCC grant survives a rebuild.
+- `tingra-cameras` is an Xcode project with its own [AGENTS.md](tingra-cameras/AGENTS.md).
+- `ingest-simulator` is test-only and never linked into the product (see [SIMULATOR.md](../docs/SIMULATOR.md)).
 
 ## The App Target
 - **UI lives in `apps/tingra-app` only.** Engine packages stay UI-free, so the CLI and the daemon can import them. The app is an **Xcode project**: build it with `xcodebuild`, never `swift build`. It compiles with `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, so a type that must run off the main actor says `nonisolated` explicitly; and with `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY`, using a member means importing the module that defines it, even when another import re-exports it. `Bundle.module` does not exist in an app target — `String(localized:)` reads the app's own catalog from `Bundle.main` by default.
 
 ## SwiftUI & AppKit
+- Deliver services to views through protocol-typed custom `@Environment` keys (`(any SomeServiceProtocol)?`).
 - Use SwiftUI for UI; use AppKit where SwiftUI doesn't cover a need (e.g., hosting Metal preview content in an `MTKView`).
 - Use design tokens for consistent styling once a shared design-tokens file exists for the UI layer.
 

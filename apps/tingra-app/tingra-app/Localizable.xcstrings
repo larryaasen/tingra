@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Hairline" : {
+      "comment" : "View menu: the thinnest tally border, one pixel on any display, in the Tally Border Width submenu",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haarlinie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Línea fina"
+          }
+        }
+      }
+    },
     "“%@” is still being recorded. Stop the recording before moving it to the Trash." : {
       "comment" : "Reason a recording could not be moved to the Trash: it is the take being recorded; the placeholder is the file's name",
       "localizations" : {
@@ -545,6 +562,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld pt" : {
+      "comment" : "View menu: a tally border width in points, in the Tally Border Width submenu",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pt"
           }
         }
       }
@@ -3186,6 +3220,40 @@
         }
       }
     },
+    "Hide Mixer" : {
+      "comment" : "View menu item that hides the main window's mixer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mischpult ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar mezclador"
+          }
+        }
+      }
+    },
+    "Hide Shot Bank" : {
+      "comment" : "View menu item that hides the shot bank under the monitors",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungsleiste ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar banco de tomas"
+          }
+        }
+      }
+    },
     "Hide Sidebar" : {
       "comment" : "View menu item that hides the main window's sidebar",
       "localizations" : {
@@ -4291,6 +4359,23 @@
         }
       }
     },
+    "Monitor mute" : {
+      "comment" : "Accessibility label of the monitor mute toggle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor stummschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar monitor"
+          }
+        }
+      }
+    },
     "Move Down" : {
       "comment" : "Button moving the selected layer toward the bottom of the stack\nSidebar preset context menu: move this preset later in the project order\nSidebar shot context menu: move this shot later in the preset's order",
       "localizations" : {
@@ -4457,6 +4542,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Silenciar"
+          }
+        }
+      }
+    },
+    "Mute the monitor" : {
+      "comment" : "Help tag on the monitor mute toggle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor stummschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar el monitor"
           }
         }
       }
@@ -7012,6 +7114,23 @@
         }
       }
     },
+    "S" : {
+      "comment" : "Label of a channel strip's solo toggle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
+          }
+        }
+      }
+    },
     "Safe Mode" : {
       "comment" : "Main window subtitle for a launch that loaded no plug-in bundles, before a preset is active\nPlug-ins settings: title of the safe-mode banner",
       "localizations" : {
@@ -7624,6 +7743,23 @@
         }
       }
     },
+    "Show Mixer" : {
+      "comment" : "View menu item that shows the main window's mixer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mischpult einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar mezclador"
+          }
+        }
+      }
+    },
     "Show or Hide Status Bar" : {
       "comment" : "Shortcuts settings: name of the ⌘/ action",
       "localizations" : {
@@ -7658,6 +7794,23 @@
         }
       }
     },
+    "Show Shot Bank" : {
+      "comment" : "View menu item that shows the shot bank under the monitors",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungsleiste einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar banco de tomas"
+          }
+        }
+      }
+    },
     "Show Sidebar" : {
       "comment" : "View menu item that shows the main window's sidebar",
       "localizations" : {
@@ -7676,7 +7829,7 @@
       }
     },
     "Show Status Bar" : {
-      "comment" : "General settings: checkbox showing or hiding the bar across the bottom of the windows\nView menu item that shows the window status bar",
+      "comment" : "View menu item that shows the window status bar",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7862,6 +8015,40 @@
         }
       }
     },
+    "Solo" : {
+      "comment" : "Accessibility label of a channel strip's solo toggle\nBadge in the mixer heading while a strip is soloed to the monitor",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo"
+          }
+        }
+      }
+    },
+    "Solo: hear this channel alone on the monitor. Option-click to solo only this channel." : {
+      "comment" : "Help tag on a channel strip's solo toggle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo: Diesen Kanal allein auf dem Monitor hören. Mit gedrückter Wahltaste klicken, um nur diesen Kanal solo zu schalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo: escucha este canal por sí solo en el monitor. Haz clic con la tecla Opción para dejar en solo únicamente este canal."
+          }
+        }
+      }
+    },
     "Stage a shot on preview to take it." : {
       "comment" : "Hint beside the Take button while nothing is staged on preview",
       "localizations" : {
@@ -7932,6 +8119,7 @@
     },
     "Stages the shot in that position of the switcher, ready to take." : {
       "comment" : "Shortcuts settings: what ⌘1–⌘9 does",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8525,6 +8713,23 @@
         }
       }
     },
+    "Tally Border Width" : {
+      "comment" : "View menu: the submenu of widths for every tally border, on the monitors, the shot bank, and the multiview",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tally-Rahmenbreite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grosor del borde de tally"
+          }
+        }
+      }
+    },
     "Taps" : {
       "comment" : "Log window: the filter that shows or hides tap lines",
       "localizations" : {
@@ -8589,6 +8794,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El archivo de registro se conserva: %1$@ en %2$@."
+          }
+        }
+      }
+    },
+    "The monitor plays only the soloed channels. The program is unchanged." : {
+      "comment" : "Help tag on the mixer's Solo badge",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Monitor spielt nur die Solo-Kanäle. Das Programm bleibt unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El monitor reproduce solo los canales en solo. El programa no cambia."
           }
         }
       }

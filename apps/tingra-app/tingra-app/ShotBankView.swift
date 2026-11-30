@@ -59,6 +59,10 @@ struct ShotBankView: View {
     /// The engine model: the shots, the buses, and the frames.
     let model: EngineModel
 
+    /// The display's pixels per point, which a hairline tally border is
+    /// one of (``EngineModel/tallyBorderLineWidth(displayScale:)``).
+    @Environment(\.displayScale) private var displayScale
+
     /// The tiles' picture height; each is 16:9 within it, and the row is
     /// this plus a caption. Passed in rather than measured because the bank
     /// sits in a scrolling column that proposes an unbounded height, so the
@@ -271,6 +275,7 @@ struct ShotBankView: View {
             // A transient tile draws its own dashed border in the tally's
             // colour, so the solid one stays off.
             borderTint: tile.isTransient ? nil : tile.tally.borderTint,
+            borderWidth: model.tallyBorderLineWidth(displayScale: displayScale),
             maximumFramesPerSecond: MonitorView.thumbnailFramesPerSecond
         )
         .frame(width: width, height: height)
@@ -279,7 +284,8 @@ struct ShotBankView: View {
                 RoundedRectangle(cornerRadius: Self.cornerRadius)
                     .strokeBorder(
                         tile.tally.borderTint ?? .secondary,
-                        style: StrokeStyle(lineWidth: 3, dash: [6, 4])
+                        style: StrokeStyle(
+                            lineWidth: model.tallyBorderLineWidth(displayScale: displayScale), dash: [6, 4])
                     )
             }
         }

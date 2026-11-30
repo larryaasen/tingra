@@ -168,16 +168,47 @@ struct MonitorPlugInTests {
         #expect(style != GuideStyle())
     }
 
-    @Test("the tally border declares a three-point width and clamps what it is given")
+    @Test("the tally border declares a one-point width and clamps what it is given")
     func tallyWidth() throws {
         let width = try #require(TallyBorderOverlayProvider().parameters.first)
         #expect(width.key == "width")
-        #expect(width.defaultValue == 3)
+        #expect(width.defaultValue == 1)
+        #expect(TallyBorderOverlay().width == 1)
+        #expect(TallyBorderOverlayProvider.width(in: [:]) == 1)
+        #expect(TallyBorderOverlayProvider.width(in: ["width": .string("wide")]) == 1)
+        #expect(TallyBorderOverlayProvider.width(in: ["width": .double(2)]) == 2)
+        #expect(TallyBorderOverlayProvider.width(in: ["width": .double(20)]) == 8)
         var overlay = TallyBorderOverlay()
         overlay.setParameters(["width": .double(20)])
         #expect(overlay.width == 8)
         overlay.setParameters(["width": .double(0)])
         #expect(overlay.width == 1)
+    }
+
+    @Test("a hairline tally border is one drawable pixel at any backing scale, and keeps the stored width")
+    func tallyHairline() throws {
+        let hairline = try #require(TallyBorderOverlayProvider().parameters.first { $0.key == "hairline" })
+        #expect(hairline.kind == .toggle)
+        #expect(TallyBorderOverlayProvider.isHairline(in: [:]) == false)
+        #expect(TallyBorderOverlayProvider.isHairline(in: ["hairline": .string("yes")]) == false)
+        #expect(TallyBorderOverlayProvider.isHairline(in: ["hairline": .bool(true)]))
+
+        var overlay = TallyBorderOverlay()
+        overlay.setParameters(["width": .double(3), "hairline": .bool(true)])
+        #expect(overlay.isHairline)
+        #expect(overlay.width == 3)
+        for scale in [1.0, 2.0, 3.0] {
+            let context = MonitorOverlayContext(
+                monitor: .program, tally: .program, canvasSize: .zero, pictureRect: .zero, drawableRect: .zero,
+                backingScale: scale)
+            #expect(overlay.lineWidth(in: context) == 1)
+        }
+
+        overlay.setParameters(["hairline": .bool(false)])
+        let retina = MonitorOverlayContext(
+            monitor: .program, tally: .program, canvasSize: .zero, pictureRect: .zero, drawableRect: .zero,
+            backingScale: 2)
+        #expect(overlay.lineWidth(in: retina) == 6)
     }
 
     @Test("the VU meters ask for levels and are unavailable on preview only")

@@ -19,10 +19,9 @@ packaging/           # Homebrew formula and cask (homebrew/); SDK manifest and R
 ```
 
 **Rules by folder.** This file holds the rules for every change. Rules that apply to one folder live in that folder's own `AGENTS.md`. Read it before changing anything there; an agent that does not load nested rule files on its own must open it itself.
-- [apps/AGENTS.md](apps/AGENTS.md): each app, the app's build settings, SwiftUI and AppKit, state management, localization, and signing.
-- [packages/AGENTS.md](packages/AGENTS.md): each package, the architecture rules, the package dependency graph, engine services, data flow, the media pipeline, and swapping an implementation behind a seam.
+- [apps/AGENTS.md](apps/AGENTS.md): the app's build settings, SwiftUI and AppKit, state management, localization, and signing.
+- [packages/AGENTS.md](packages/AGENTS.md): the architecture rules, the package dependency rules, data flow, the media pipeline, and swapping an implementation behind a seam.
 - [docs/AGENTS.md](docs/AGENTS.md): what ARCHITECTURE.md, TYPES.md, README.md, TODO.md, and DONE.md may hold and how they are formatted.
-- [.github/AGENTS.md](.github/AGENTS.md): the CI workflows and the rules for their jobs.
 
 The package names are final (ARCHITECTURE.md, "Repository structure"). The CLI's executable product is `tingra-cli` and its module `TingraCLI`, since module names can't contain a hyphen.
 
@@ -103,7 +102,9 @@ Start every Swift source file with this header. `<ModuleName>` is the containing
 
 ## Toolchain & CI
 - **Toolchain floor: Xcode 27.2 and Swift 6.4.2.** Every `Package.swift` still declares `swift-tools-version: 6.3.3`, the oldest manifest format it needs. This is the *development* floor; the *deployment* target is in Platform Support.
-- **CI runs on GitHub Actions.** The workflows and the rules for their jobs are in [.github/AGENTS.md](.github/AGENTS.md).
+- **CI runs on GitHub Actions**, every workflow on the `xcode-27` arm64 image with `DEVELOPER_DIR` pinned explicitly to Xcode 27.2 (the image's default is older). Each workflow file's header comment says what it runs and when.
+- **Each release workflow is a thin wrapper over the matching `scripts/release*.sh --yes`**, so the local and CI paths cannot drift. The SDK is built at the toolchain floor, read from its workflow's `DEVELOPER_DIR`, because a `.swiftinterface` from a newer compiler may not build under an older Xcode.
+- **Every CI job carries `timeout-minutes` of 30 or less**, set just below its `runs-on`, sized to a few times the job's normal run. A job that only `uses:` a reusable workflow cannot take one; the called workflow's jobs carry their own.
 - PRs must pass formatting, build, and unit tests before merge.
 
 ## Platform Support
@@ -117,7 +118,7 @@ Start every Swift source file with this header. `<ModuleName>` is the containing
 - UI, CLI, and MCP callers talk to the engine only through host-exposed protocols/services.
 - All observability flows as structured events on the host's event bus; code never logs directly ([EVENTS.md](docs/EVENTS.md)). Timing follows [CLOCK.md](docs/CLOCK.md); the daemon and its transport follow [MCP.md](docs/MCP.md).
 - **`TingraPlugInKit` and `TingraEventBus` are a stability contract**: outside a major version, never break their public API.
-- The full architecture rules, the package dependency graph, the engine services, and the data flow rules are in [packages/AGENTS.md](packages/AGENTS.md). Read it before a change that adds a package, crosses a package boundary, or changes how an app talks to the engine.
+- The full architecture rules, the package dependency rules, and the data flow rules are in [packages/AGENTS.md](packages/AGENTS.md). Read it before a change that adds a package, crosses a package boundary, or changes how an app talks to the engine.
 
 ## Error Handling
 - Always provide user-friendly error messages.

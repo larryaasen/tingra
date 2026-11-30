@@ -12,8 +12,9 @@ import TingraEventBus
 import UniformTypeIdentifiers
 
 /// The General settings pane: the app's Appearance, System / Light / Dark,
-/// whether the windows carry a status bar, whether a stream or a recording
-/// keeps the Mac awake, and where snapshots are saved.
+/// whether a stream or a recording keeps the Mac awake, and where snapshots
+/// are saved. Showing or hiding a part of a window, the status bar included,
+/// is the View menu's alone (ARCHITECTURE.md, "The status bar").
 ///
 /// A grouped `Form` with the control on the trailing edge of a labeled row —
 /// the shape every settings pane on macOS 26 has, and the one that keeps a
@@ -28,17 +29,12 @@ struct GeneralSettingsView: View {
     /// The app's appearance.
     @Bindable var appearance: AppearanceModel
 
-    /// Whether the windows carry a status bar.
-    @Bindable var statusBar: StatusBarModel
-
     /// Whether the snapshots folder chooser is open.
     @State private var isChoosingSnapshotFolder = false
 
     /// The pane.
     ///
-    /// The two appearance settings sit in one section: they are the same kind
-    /// of thing — how the operator's windows are dressed — and two rows do not
-    /// need a heading between them to be told apart. The **Snapshots** folder
+    /// Appearance leads in a section of its own. The **Snapshots** folder
     /// takes a section of its own beneath them, under its own heading
     /// (Larry, 2026-09-12; it was in the Recording pane as first built):
     /// a snapshot is taken from any monitor at any time, so where it lands is
@@ -57,13 +53,6 @@ struct GeneralSettingsView: View {
                     AppearancePicker(selection: appearanceSelection)
                 } label: {
                     Text("Appearance", comment: "General settings: label of the light/dark appearance control")
-                }
-
-                Toggle(isOn: statusBarSelection) {
-                    Text(
-                        "Show Status Bar",
-                        comment: "General settings: checkbox showing or hiding the bar across the bottom of the windows"
-                    )
                 }
             }
 
@@ -135,18 +124,6 @@ struct GeneralSettingsView: View {
             "keepAwake.checkbox",
             domain: .platform,
             params: { ["enabled": .bool($0)] }
-        )
-    }
-
-    /// The status bar binding, reporting its own `tap` before the change
-    /// lands — the ``appearanceSelection`` rule, so restoring the stored
-    /// choice at launch records no tap nobody made.
-    private var statusBarSelection: Binding<Bool> {
-        $statusBar.isVisible.reportingTap(
-            to: model.eventBus,
-            "statusBar.checkbox",
-            domain: .platform,
-            params: { ["visible": .bool($0)] }
         )
     }
 

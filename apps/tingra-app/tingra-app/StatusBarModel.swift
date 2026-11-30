@@ -9,9 +9,9 @@
 
 import Observation
 
-/// Whether the windows carry a status bar, as the General settings pane edits
-/// it: the stored choice plus the observation that makes a toggle in one
-/// window reach every other one.
+/// Whether the windows carry a status bar, as the View menu's Hide Status
+/// Bar sets it: the stored choice plus the observation that makes a toggle
+/// reach every window that draws the bar.
 ///
 /// Its own small `@Observable` beside ``AppearanceModel`` rather than a
 /// property on ``EngineModel``, for the same reason the appearance is: how the
@@ -20,10 +20,9 @@ import Observation
 /// without reaching further into the engine than a monitoring window should.
 ///
 /// A shared observable rather than each window reading `UserDefaults` for
-/// itself, because the setting is edited in a *third* window: `UserDefaults`
-/// is not observable, so a checkbox in Settings would leave the main window
-/// and the multiview showing yesterday's answer until they were redrawn for
-/// some other reason.
+/// itself, because two windows draw the bar and `UserDefaults` is not
+/// observable: a menu toggle would leave the main window or the multiview
+/// showing yesterday's answer until it was redrawn for some other reason.
 @MainActor
 @Observable
 final class StatusBarModel {

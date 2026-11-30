@@ -12,6 +12,7 @@ import CoreMedia
 import CoreVideo
 @preconcurrency import MetalKit
 import SwiftUI
+import TingraMonitorPlugIns
 import TingraPlugInKit
 
 /// Where a monitor reads the frame it is about to draw: the bus-agnostic
@@ -481,6 +482,12 @@ struct MonitorTile<Overlay: View>: View {
     /// ``overlays``.
     var borderTint: Color?
 
+    /// The tally border's width in points: the project's one tally width
+    /// (``EngineModel/tallyBorderLineWidth(displayScale:)``, a hairline
+    /// resolved to one device pixel), so a tile's edge matches the
+    /// bus monitors' Tally Border overlay. Unused when ``borderTint`` is nil.
+    var borderWidth: CGFloat
+
     /// A state badge shown opposite the label, or nil for none — the
     /// program monitor's "faded to black" indicator. It exists because the
     /// program monitor deliberately *does* go black with the program
@@ -533,6 +540,8 @@ struct MonitorTile<Overlay: View>: View {
     ///   - badgeTint: The badge's tint.
     ///   - aspectRatio: The picture's width over height — the program's.
     ///   - borderTint: The tally border's tint, or nil for no border.
+    ///   - borderWidth: The tally border's width in points (default: the
+    ///     Tally Border overlay's default).
     ///   - statusBadge: A state badge opposite the label, or nil.
     ///   - cornerRadius: The picture's corner radius (default 8).
     ///   - maximumFramesPerSecond: The most samples a second, or nil for the
@@ -546,6 +555,7 @@ struct MonitorTile<Overlay: View>: View {
         badgeTint: Color,
         aspectRatio: Double,
         borderTint: Color? = nil,
+        borderWidth: CGFloat = CGFloat(TallyBorderOverlayProvider.defaultWidth),
         statusBadge: Text? = nil,
         cornerRadius: CGFloat = 8,
         maximumFramesPerSecond: Int? = nil,
@@ -557,6 +567,7 @@ struct MonitorTile<Overlay: View>: View {
         self.badgeTint = badgeTint
         self.aspectRatio = aspectRatio
         self.borderTint = borderTint
+        self.borderWidth = borderWidth
         self.statusBadge = statusBadge
         self.cornerRadius = cornerRadius
         self.maximumFramesPerSecond = maximumFramesPerSecond
@@ -578,7 +589,7 @@ struct MonitorTile<Overlay: View>: View {
         .clipShape(.rect(cornerRadius: cornerRadius))
         .overlay {
             if let borderTint {
-                RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(borderTint, lineWidth: 3)
+                RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(borderTint, lineWidth: borderWidth)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -614,6 +625,8 @@ extension MonitorTile where Overlay == EmptyView {
     ///   - badgeTint: The badge's tint.
     ///   - aspectRatio: The picture's width over height — the program's.
     ///   - borderTint: The tally border's tint, or nil for no border.
+    ///   - borderWidth: The tally border's width in points (default: the
+    ///     Tally Border overlay's default).
     ///   - statusBadge: A state badge opposite the label, or nil.
     ///   - cornerRadius: The picture's corner radius (default 8).
     ///   - maximumFramesPerSecond: The most samples a second, or nil for the
@@ -626,6 +639,7 @@ extension MonitorTile where Overlay == EmptyView {
         badgeTint: Color,
         aspectRatio: Double,
         borderTint: Color? = nil,
+        borderWidth: CGFloat = CGFloat(TallyBorderOverlayProvider.defaultWidth),
         statusBadge: Text? = nil,
         cornerRadius: CGFloat = 8,
         maximumFramesPerSecond: Int? = nil,
@@ -633,7 +647,8 @@ extension MonitorTile where Overlay == EmptyView {
     ) {
         self.init(
             source: source, label: label, badgeTint: badgeTint, aspectRatio: aspectRatio, borderTint: borderTint,
-            statusBadge: statusBadge, cornerRadius: cornerRadius, maximumFramesPerSecond: maximumFramesPerSecond,
+            borderWidth: borderWidth, statusBadge: statusBadge, cornerRadius: cornerRadius,
+            maximumFramesPerSecond: maximumFramesPerSecond,
             monitorOverlays: monitorOverlays
         ) {
             EmptyView()

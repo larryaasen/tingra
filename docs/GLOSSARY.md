@@ -64,7 +64,7 @@ A project is the saved file for an entire show. A project contains presets. A pr
 
 **Tally** — the lamp on an input's tile saying where that input is, wherever tiles and lamps are shown (the multiview window's input tiles, the main window's shot bank, and the sidebar's rows): **red** when it is contributing to what viewers see (including the outgoing half of a transition still on screen), **green** when it is contributing to the shot staged on preview, unlit when it is running but on neither bus. Red wins over green. Borrowed from the tally light on a studio camera, and it answers the same question.
 
-**Monitor** — an operator-facing view or output of a bus: the on-screen program and preview monitors, and the **audio monitor** — the program mix played to an output device the operator chooses, at a monitor level, so they hear what viewers hear. Nothing a monitor shows or plays reaches viewers, and no monitor control changes what does: the monitor level is the operator's own listening volume, never a stage of the program.
+**Monitor** — an operator-facing view or output of a bus: the on-screen program and preview monitors, and the **audio monitor** — the program mix played to an output device the operator chooses, at a monitor level, so they hear what viewers hear (or, while a strip is soloed, only the soloed strips). Nothing a monitor shows or plays reaches viewers, and no monitor control changes what does: the monitor level is the operator's own listening volume, never a stage of the program.
 
 **Monitor overlay** — something a monitor draws over or in place of its picture for the operator alone: a safe area, a crop guide for another aspect ratio, a center cross, a tally border, or a view for checking the picture such as blue only or zebra stripes over highlights. Turned on per monitor from the **Overlays** submenu of its context menu, or from the Program menu; each one is a plug-in. It never reaches the program, a destination, a recording, or a snapshot. Which are on is saved with the project. Always qualified as a *monitor* overlay outside that submenu, because a plain **overlay** is an on-air graphic (PLUGINS.md, Decisions 52–57).
 
@@ -72,7 +72,7 @@ A project is the saved file for an entire show. A project contains presets. A pr
 
 **Sidebar** — one of the main window's side containers, named for where it sits: the **leading sidebar** on the left (presets, shots, inputs, media, destinations) and the **trailing sidebar** on the right (the inspector over the Library). A sidebar is a generic container; the **panes** inside it are whatever the window puts there, and a pane may move from one sidebar to another — or to a bottom sidebar, should one arrive — without changing what it is (Larry, 2026-09-10).
 
-**Status bar** — the strip across the bottom of the main window and the multiview window saying whether the program is being **recorded** and whether it is being **streamed**, with the recording's elapsed time and the stream's delivery rate — and, only while it is on, that the **master is muted**. It reports and never acts: every control that starts or stops either one lives in its own panel. Shown by default; the View menu (⌘/) and General settings both hide it. A plug-in's **status items** ride at its trailing end.
+**Status bar** — the strip across the bottom of the main window and the multiview window saying whether the program is being **recorded** and whether it is being **streamed**, with the recording's elapsed time and the stream's delivery rate — and, only while it is on, that the **master is muted**. It reports and never acts: every control that starts or stops either one lives in its own panel. Shown by default; the View menu (⌘/) hides it. A plug-in's **status items** ride at its trailing end.
 
 **Master** — the program mix's final stage: what leaves the mixer once every channel strip has contributed. V1 has one bus, so the master *is* the program mix; the master meter reads it post-fader.
 
@@ -85,6 +85,8 @@ A project is the saved file for an entire show. A project contains presets. A pr
 **Mixer** — the audio surface of the engine: combines the audio inputs the operator has added to it, one channel strip each, into the program mix. A connected input is not on the mixer until it is added.
 
 **Channel strip** — one input's slot in the mixer: its level, mute, pan, meter, routing, and audio effect chain.
+
+**Solo** — a strip's listen button: while any strip is soloed, the audio monitor plays only the soloed strips, before their faders, instead of the program mix. It never changes the program mix, the stream, or the recording. Several strips can be soloed at once; Option-click solos one alone. Session state, never saved.
 
 **Gate** — an audio effect that turns a channel strip down while its signal is under a threshold, so a microphone's room noise is gone between sentences. It opens at the threshold, closes a little under it once the signal has stayed there for the hold time, and a closed gate turns the signal down by its range.
 

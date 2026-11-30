@@ -44,6 +44,10 @@ struct InputGridView: View {
     /// The engine model — read only: the grid changes nothing.
     let model: EngineModel
 
+    /// The display's pixels per point, which a hairline tally border is
+    /// one of (``EngineModel/tallyBorderLineWidth(displayScale:)``).
+    @Environment(\.displayScale) private var displayScale
+
     /// The narrowest a tile may be before the grid drops a column. The
     /// multiview window, the grid's one caller, takes the default — a window
     /// of its own is exactly the case that can afford wide tiles.
@@ -72,6 +76,7 @@ struct InputGridView: View {
                             badgeTint: tile.tally.badgeTint,
                             aspectRatio: model.programAspectRatio,
                             borderTint: tile.tally.borderTint,
+                            borderWidth: model.tallyBorderLineWidth(displayScale: displayScale),
                             maximumFramesPerSecond: MonitorView.thumbnailFramesPerSecond,
                             monitorOverlays: model.monitorOverlayLineup(
                                 for: .input, tally: tile.tally.monitorOverlayTally, input: tile.id)

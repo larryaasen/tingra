@@ -32,7 +32,7 @@ struct StatusBarPreferences {
     ///
     /// Shown rather than hidden because the bar answers the two questions this
     /// app exists to keep answered — am I on air, am I recording — and an
-    /// operator who has never opened Settings should have those answers.
+    /// operator who has never opened the View menu should have those answers.
     static let defaultIsVisible = true
 
     /// Creates a store over a defaults database.

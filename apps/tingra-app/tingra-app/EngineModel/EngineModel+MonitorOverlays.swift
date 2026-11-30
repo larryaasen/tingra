@@ -149,6 +149,77 @@ extension EngineModel {
         scheduleAutosave()
     }
 
+    /// The width every tally border is drawn at, in points: the Tally
+    /// Border overlay's stored width, which the app also strokes the shot
+    /// bank's and the multiview tiles' tally borders at, so a tally edge is
+    /// one width wherever it shows. Set from the View menu
+    /// (``TallyBorderCommands``).
+    var tallyBorderWidth: CGFloat {
+        CGFloat(
+            TallyBorderOverlayProvider.width(
+                in: monitorOverlayParameterValues(for: TallyBorderOverlayProvider.overlayID)))
+    }
+
+    /// Whether every tally border is a **hairline**: one device pixel on any
+    /// display, in place of ``tallyBorderWidth`` (which is kept for when the
+    /// hairline is turned off). Set from the View menu.
+    var isTallyBorderHairline: Bool {
+        TallyBorderOverlayProvider.isHairline(
+            in: monitorOverlayParameterValues(for: TallyBorderOverlayProvider.overlayID))
+    }
+
+    /// The width, in points, a view strokes a tally border at on a display:
+    /// one device pixel while the border is a hairline, and otherwise
+    /// ``tallyBorderWidth``.
+    ///
+    /// - Parameter displayScale: The display's pixels per point.
+    /// - Returns: The stroke width in points.
+    func tallyBorderLineWidth(displayScale: CGFloat) -> CGFloat {
+        Self.tallyBorderLineWidth(
+            points: tallyBorderWidth, isHairline: isTallyBorderHairline, displayScale: displayScale)
+    }
+
+    /// The stroke width rule of ``tallyBorderLineWidth(displayScale:)`` as
+    /// a pure function.
+    ///
+    /// - Parameters:
+    ///   - points: The stored width in points.
+    ///   - isHairline: Whether the border is a hairline.
+    ///   - displayScale: The display's pixels per point.
+    /// - Returns: The stroke width in points.
+    nonisolated static func tallyBorderLineWidth(points: CGFloat, isHairline: Bool, displayScale: CGFloat)
+        -> CGFloat
+    {
+        guard isHairline else { return points }
+        return 1 / max(1, displayScale)
+    }
+
+    /// Sets the width of every tally border, clamped to the overlay's
+    /// range, and turns the hairline off, since choosing a width in points
+    /// is choosing not to draw one. Saved with the project and not undoable,
+    /// like an Overlay Settings value; the calling menu item reports its own
+    /// `tap` first.
+    ///
+    /// - Parameter points: The new width in points.
+    func setTallyBorderWidth(_ points: Double) {
+        let range = TallyBorderOverlayProvider.widthRange
+        setMonitorOverlayParameter(
+            .double(min(max(points, range.lowerBound), range.upperBound)),
+            forKey: TallyBorderOverlayProvider.widthKey, ofOverlay: TallyBorderOverlayProvider.overlayID)
+        setMonitorOverlayParameter(
+            .bool(false), forKey: TallyBorderOverlayProvider.hairlineKey,
+            ofOverlay: TallyBorderOverlayProvider.overlayID)
+    }
+
+    /// Draws every tally border as a hairline, one device pixel on any
+    /// display, keeping the stored width for when a width is chosen again.
+    /// Saved with the project like ``setTallyBorderWidth(_:)``.
+    func setTallyBorderHairline() {
+        setMonitorOverlayParameter(
+            .bool(true), forKey: TallyBorderOverlayProvider.hairlineKey,
+            ofOverlay: TallyBorderOverlayProvider.overlayID)
+    }
+
     /// Returns a monitor overlay to its declared defaults by forgetting its
     /// stored values. Reports `monitorOverlay.reset`.
     ///

@@ -231,7 +231,12 @@ final class EngineModel {
     /// preset's authored audio channels merged with live discovery
     /// (``MixerStrip/strips(channels:discovered:)``). A strip whose device is
     /// absent stays, dormant (ARCHITECTURE.md, "Per-strip routing").
-    var mixerStrips: [MixerStrip] = []
+    /// Whatever replaces the strips — a removal, a preset switch, a project
+    /// opening — takes the solo off any strip that left
+    /// (``releaseSolosOffMixer()``).
+    var mixerStrips: [MixerStrip] = [] {
+        didSet { releaseSolosOffMixer() }
+    }
 
     /// The registered audio effects the strips' Add Effect menus offer,
     /// in the registry's stable listing order — snapshotted at boot
@@ -266,6 +271,13 @@ final class EngineModel {
     /// picture keeps going (GLOSSARY.md, "Master mute"). Session state, never
     /// saved: a forgotten master mute is a silent recording nobody hears.
     var isMasterMuted = false
+
+    /// The strips soloed to the monitor (GLOSSARY.md, "Solo"). While any is,
+    /// the monitor plays them, pre-fader, instead of the program; the program
+    /// mix never changes. Session state, never saved: a solo left on when a
+    /// project reopens would have the operator hearing one strip and
+    /// believing it is the show.
+    var soloedStrips: Set<InputID> = []
 
     /// Whether the monitor is currently playing. False while the selected
     /// device is disconnected, so the master strip can tell "not monitoring"
@@ -1103,8 +1115,12 @@ final class EngineModel {
     @ObservationIgnored private var previewTask: Task<Void, Never>?
 
     /// The task draining the mixer's program-audio stream, handing each
-    /// mixed block to the tee and the monitor.
+    /// mixed block to the tee.
     @ObservationIgnored private var programAudioTask: Task<Void, Never>?
+
+    /// The task draining the mixer's monitor feed into the monitor: the
+    /// program block, or the solo bus while a strip is soloed.
+    @ObservationIgnored private var monitorAudioTask: Task<Void, Never>?
 
     /// The task draining the mixer's meter stream into ``meterRelay`` — one
     /// reading per mix tick, display data only, never the event bus
@@ -1384,15 +1400,22 @@ final class EngineModel {
             }
         }
 
-        // The program mix runs from boot like the compositor. Its one drain
-        // hands each mixed block to the sessions and to the monitor, so
-        // neither can alter the mix the other receives.
+        // The program mix runs from boot like the compositor. Its drain
+        // hands each mixed block to the sessions; the monitor drains its own
+        // feed — the program block, or the solo bus while a strip is soloed
+        // — so solo can never reach the stream or the recording, and neither
+        // drain can alter what the other receives.
         let programAudio = mixer.programAudio()
+        let monitorAudio = mixer.monitorAudio()
         let monitor = self.monitor
         mixer.start()
         programAudioTask = Task.detached {
             for await block in programAudio {
                 tee.yield(block)
+            }
+        }
+        monitorAudioTask = Task.detached {
+            for await block in monitorAudio {
                 await monitor.play(block)
             }
         }

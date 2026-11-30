@@ -74,6 +74,16 @@ import TingraPlugInKit
 /// transition's duration, or one block for a cut. The mixer knows nothing of
 /// shots; the caller decides presence. An input never set is present.
 ///
+/// Beside the program mix the same walk builds the **monitor feed**
+/// (``monitorAudio(bufferingPolicy:)``), what the operator's headphones
+/// play. With nothing soloed it is the program block itself. While any strip
+/// is **soloed** (``setSoloed(_:forInput:)``; GLOSSARY.md, "Solo") it is
+/// instead the sum of the soloed strips, **pre-fader**: after each strip's
+/// effect chain and pan, before its level, mute, program presence, and the
+/// master stage. Solo is a listen, never a cut: it changes only the monitor
+/// feed, so the program mix, the stream, and the recording never hear it
+/// (ARCHITECTURE.md, "Solo").
+///
 /// The mixer emits from its first tick — silence before any strip delivers —
 /// so the program mix, like the program video, is a live canvas at the tick
 /// rate from the moment it starts. Level, pan, and mute changes are gesture-rate
@@ -150,6 +160,15 @@ public final class AudioMixer: Sendable {
         /// the default. Survives ``AudioMixer/stop()``: it mirrors the
         /// program, which the caller owns.
         var presence: [InputID: PresenceRamp] = [:]
+
+        /// The single active monitor-feed consumer, while attached.
+        var monitorContinuation: AsyncStream<CapturedAudio>.Continuation?
+
+        /// The soloed inputs, keyed independently of ``channels`` like
+        /// ``presence``: soloing an input not on the mixer is harmless, it
+        /// simply contributes nothing. Empty means the monitor feed is the
+        /// program.
+        var soloed: Set<InputID> = []
 
         /// The running mix task, while started.
         var mixTask: Task<Void, Never>?
@@ -377,6 +396,61 @@ public final class AudioMixer: Sendable {
             }
             previous?.finish()
         }
+    }
+
+    /// The monitor feed: one block per mix tick, stamped like the program's —
+    /// the program block itself while nothing is soloed, and the pre-fader
+    /// sum of the soloed strips while anything is (``setSoloed(_:forInput:)``).
+    /// A new call replaces the previous consumer (finishing its stream), the
+    /// one-consumer contract of ``programAudio(bufferingPolicy:)``, and the
+    /// same one-second bound by default.
+    ///
+    /// A stream of its own rather than a branch on the program stream, so the
+    /// stream and the recording can never receive the solo bus, whatever the
+    /// consumer does.
+    ///
+    /// - Parameter bufferingPolicy: How many un-taken blocks the stream
+    ///   holds. Defaults to the newest second.
+    public func monitorAudio(
+        bufferingPolicy: AsyncStream<CapturedAudio>.Continuation.BufferingPolicy = .bufferingNewest(
+            bufferedBlockCount)
+    ) -> AsyncStream<CapturedAudio> {
+        AsyncStream(bufferingPolicy: bufferingPolicy) { continuation in
+            let previous = state.withLock { state in
+                let previous = state.monitorContinuation
+                state.monitorContinuation = continuation
+                return previous
+            }
+            previous?.finish()
+        }
+    }
+
+    /// Solos or unsolos one input: while any input is soloed, the monitor
+    /// feed carries only the soloed strips, pre-fader, instead of the
+    /// program (``monitorAudio(bufferingPolicy:)``). Several inputs may be
+    /// soloed at once, and they sum. The program mix is untouched either way.
+    ///
+    /// Gesture-rate like a mute, so it reports no event; the app's `tap`
+    /// records it. The switch between program and solo happens on the next
+    /// block boundary.
+    ///
+    /// - Parameters:
+    ///   - soloed: Whether the input is soloed.
+    ///   - id: The input.
+    public func setSoloed(_ soloed: Bool, forInput id: InputID) {
+        state.withLock { state in
+            if soloed {
+                state.soloed.insert(id)
+            } else {
+                state.soloed.remove(id)
+            }
+        }
+    }
+
+    /// The inputs currently soloed — empty while the monitor feed is the
+    /// program.
+    public var soloedInputs: Set<InputID> {
+        state.withLock { $0.soloed }
     }
 
     /// The meter stream: one ``MeterBlock`` per mix tick while the mixer
@@ -757,15 +831,20 @@ public final class AudioMixer: Sendable {
     /// Stops the mix tick, cancels every fill task, finishes the program and
     /// meter streams, and clears the channels. Safe to call more than once.
     public func stop() {
-        let (mixTask, fillTasks, continuation, meterContinuation) = state.withLock { state in
+        let (mixTask, fillTasks, continuation, meterContinuation, monitorContinuation) = state.withLock { state in
             let taken = (
                 state.mixTask, state.channels.values.compactMap(\.fillTask), state.programContinuation,
-                state.meterContinuation
+                state.meterContinuation, state.monitorContinuation
             )
             state.mixTask = nil
             state.channels.removeAll()
             state.programContinuation = nil
             state.meterContinuation = nil
+            state.monitorContinuation = nil
+            // Solo is session state and never persisted: a forgotten solo
+            // leaves the operator hearing one strip and believing it is the
+            // show.
+            state.soloed.removeAll()
             // The master fade is session state, so a stopped mixer never
             // comes back up silent — a show must not reopen faded down.
             state.fade = MasterFade()
@@ -780,6 +859,7 @@ public final class AudioMixer: Sendable {
         }
         continuation?.finish()
         meterContinuation?.finish()
+        monitorContinuation?.finish()
         eventBus.event("mixer.stopped", domain: .audio)
     }
 
@@ -805,13 +885,20 @@ public final class AudioMixer: Sendable {
         let output:
             (
                 program: (left: [Float], right: [Float], continuation: AsyncStream<CapturedAudio>.Continuation)?,
-                meters: (block: MeterBlock, continuation: AsyncStream<MeterBlock>.Continuation)?
+                meters: (block: MeterBlock, continuation: AsyncStream<MeterBlock>.Continuation)?,
+                monitor: (left: [Float], right: [Float], continuation: AsyncStream<CapturedAudio>.Continuation)?
             ) =
                 state.withLock { state in
                     let metering = state.meterContinuation != nil
                     var readings: [InputID: MeterReading] = [:]
                     var left = [Float](repeating: 0, count: frames)
                     var right = [Float](repeating: 0, count: frames)
+                    // The solo bus, summed only while a monitor is attached
+                    // and something is soloed — otherwise the monitor feed
+                    // is the program block and this costs nothing.
+                    let soloing = state.monitorContinuation != nil && !state.soloed.isEmpty
+                    var soloLeft = [Float](repeating: 0, count: soloing ? frames : 0)
+                    var soloRight = [Float](repeating: 0, count: soloing ? frames : 0)
                     for id in Array(state.channels.keys) {
                         // A channel with nothing queued this tick meters at the
                         // floor — a consumer sees the floor, never a gap.
@@ -838,6 +925,19 @@ public final class AudioMixer: Sendable {
                         let use = min(take, block.map(\.count).min() ?? 0)
                         if metering, use > 0 {
                             readings[id] = Self.meterReading(over: block, frames: use)
+                        }
+                        // Solo listens pre-fader: the chain's output, placed
+                        // by the strip's pan, ahead of its level, mute, and
+                        // program presence — so a strip with its fader down
+                        // or off program can be checked before it goes up.
+                        if soloing, use > 0, state.soloed.contains(id) {
+                            let pan = Self.panGains(channel.pan)
+                            let sourceLeft = block[0]
+                            let sourceRight = block.count == 1 ? block[0] : block[1]
+                            for i in 0..<use {
+                                soloLeft[i] += sourceLeft[i] * pan.left
+                                soloRight[i] += sourceRight[i] * pan.right
+                            }
                         }
                         let gain = channel.isMuted ? 0 : Float(max(0, channel.level))
                         // Program presence (audio follows video), post-fader:
@@ -925,10 +1025,23 @@ public final class AudioMixer: Sendable {
                             continuation
                         )
                     }
-                    return (program, meters)
+                    // The monitor feed, after the master stage so that with
+                    // nothing soloed it is exactly the program block — fade
+                    // and master mute included — and otherwise the solo bus,
+                    // which the master stage never touches.
+                    let monitor = state.monitorContinuation.map { continuation in
+                        soloing ? (soloLeft, soloRight, continuation) : (left, right, continuation)
+                    }
+                    return (program, meters, monitor)
                 }
         if let meters = output.meters {
             meters.continuation.yield(meters.block)
+        }
+        if let monitor = output.monitor,
+            let monitored = Self.capturedAudio(
+                left: monitor.left, right: monitor.right, at: tickTime, sampleRate: format.sampleRate)
+        {
+            monitor.continuation.yield(monitored)
         }
         guard let block = output.program else { return }
         guard

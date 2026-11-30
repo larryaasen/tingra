@@ -69,6 +69,15 @@ struct TingraApp: App {
     /// left it. Shown on a fresh install.
     @State private var isInspectorPresented = WindowLayoutPreferences().isInspectorPresented
 
+    /// Whether the main window shows the shot bank (``SurfaceVisibilityCommands``),
+    /// restored at launch from ``WindowLayoutPreferences`` and written back on
+    /// change, like the inspector. Shown on a fresh install.
+    @State private var isShotBankVisible = WindowLayoutPreferences().isShotBankVisible
+
+    /// Whether the main window shows the mixer (``SurfaceVisibilityCommands``),
+    /// restored and written back like the shot bank. Shown on a fresh install.
+    @State private var isMixerVisible = WindowLayoutPreferences().isMixerVisible
+
     /// The delegate that holds quitting open until a recording in flight is
     /// finalized (see ``TingraAppDelegate``).
     @NSApplicationDelegateAdaptor(TingraAppDelegate.self) private var appDelegate
@@ -117,7 +126,9 @@ struct TingraApp: App {
                 ContentView(
                     model: model,
                     isInspectorPresented: $isInspectorPresented,
-                    isCustomSizePresented: $isCustomSizePresented
+                    isCustomSizePresented: $isCustomSizePresented,
+                    isShotBankVisible: isShotBankVisible,
+                    isMixerVisible: isMixerVisible
                 )
                 .frame(minWidth: 640, minHeight: 480)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -142,6 +153,12 @@ struct TingraApp: App {
             // the next launch as it was left.
             .onChange(of: isInspectorPresented) { _, isPresented in
                 WindowLayoutPreferences().setInspectorPresented(isPresented)
+            }
+            .onChange(of: isShotBankVisible) { _, isVisible in
+                WindowLayoutPreferences().setShotBankVisible(isVisible)
+            }
+            .onChange(of: isMixerVisible) { _, isVisible in
+                WindowLayoutPreferences().setMixerVisible(isVisible)
             }
             .task {
                 // The unit tests' host launches the app only so the test
@@ -173,6 +190,9 @@ struct TingraApp: App {
             ShotCommands(model: model)
             LayerCommands(model: model)
             MultiviewCommands(model: model)
+            TallyBorderCommands(model: model)
+            SurfaceVisibilityCommands(
+                model: model, isShotBankVisible: $isShotBankVisible, isMixerVisible: $isMixerVisible)
             StatusBarCommands(model: model, statusBar: statusBar)
             SettingsCommands(model: model)
             QuitCommands(model: model)
@@ -223,7 +243,7 @@ struct TingraApp: App {
             ),
             id: Self.settingsWindowID
         ) {
-            SettingsView(model: model, appearance: appearance, statusBar: statusBar, uptime: uptime)
+            SettingsView(model: model, appearance: appearance, uptime: uptime)
                 .environment(plugInHost)
                 .closesWithCloseCommand()
         }
@@ -598,9 +618,9 @@ struct SidebarVisibilityCommands: Commands {
 /// it is off, Hide Status Bar when it is on. That is the macOS convention for
 /// this exact item (the Finder's and Safari's View menus both do it), and it
 /// reads as an instruction the way a menu item should: the item says what
-/// choosing it will do, not what is currently true. The General settings row is
-/// a checkbox for the opposite reason — a settings row states the current
-/// state.
+/// choosing it will do, not what is currently true. It is the one control for
+/// the bar: showing or hiding part of a window is the View menu's, so Settings
+/// carries no checkbox for it.
 ///
 /// It sits in the View menu at `CommandGroupPlacement.sidebar`, directly after
 /// the Show/Hide Sidebar item (``SidebarVisibilityCommands``) — the Finder's
@@ -609,15 +629,19 @@ struct SidebarVisibilityCommands: Commands {
 /// ``ProductionShortcut/toggleStatusBar`` rather than being spelled here, so
 /// the Shortcuts settings pane cannot print a shortcut this item does not bind.
 ///
-/// **The dividers are not decoration.** They put the item in a section of its
-/// own, which is both the Finder's layout and the only way it lines up: an
-/// AppKit menu section indents every item past an icon column as soon as *one*
-/// item in it has an icon, and the neighbours on both sides have one (Hide
-/// Sidebar above, Enter Full Screen below). Merging it into Multiview's section
-/// instead was tried and is worse — that indents both.
+/// **The dividers are not decoration.** They put the item in a section with
+/// no icons, which is both the Finder's layout and the only way it lines up:
+/// an AppKit menu section indents every item past an icon column as soon as
+/// *one* item in it has an icon, and the neighbours on both sides have one
+/// (Hide Sidebar above, Enter Full Screen below). Merging it into Multiview's
+/// section instead was tried and is worse — that indents both. The section
+/// opens with Hide Shot Bank and Hide Mixer (``SurfaceVisibilityCommands``,
+/// registered just before this and carrying the section's leading divider),
+/// the other parts of the main window shown or hidden here; this item
+/// closes it with the trailing divider.
 ///
-/// It drives the same ``StatusBarModel`` the settings checkbox writes, so the
-/// two can never disagree and either one persists the choice.
+/// It drives ``StatusBarModel``, which persists the choice and redraws every
+/// window that carries the bar.
 struct StatusBarCommands: Commands {
     /// The engine model, for the command's `tap` event.
     let model: EngineModel
@@ -625,12 +649,10 @@ struct StatusBarCommands: Commands {
     /// Whether the status bar is shown.
     let statusBar: StatusBarModel
 
-    /// The one View-menu item, in a section of its own (see the type's note on
-    /// placement).
+    /// The one View-menu item, closing the section the shot bank and mixer
+    /// items open (see the type's note on placement).
     var body: some Commands {
         CommandGroup(after: .sidebar) {
-            Divider()
-
             Button {
                 model.eventBus.tap(
                     "statusBar.menuItem",

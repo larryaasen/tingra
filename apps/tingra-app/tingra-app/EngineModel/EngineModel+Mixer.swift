@@ -12,7 +12,7 @@ import TingraAudio
 import TingraComposition
 import TingraPlugInKit
 
-/// The mixer: its channel strips' levels, pans, and mutes, and which inputs are on it.
+/// The mixer: its channel strips' levels, pans, mutes, and solos, and which inputs are on it.
 extension EngineModel {
     /// Rebuilds the mixer's strips against the refreshed audio inputs: a
     /// departed device's strip goes dormant, a returning one's comes back,
@@ -88,6 +88,59 @@ extension EngineModel {
         mixer.setMuted(isMuted, forInput: id)
         scheduleAutosave()
         await reconfigureAudio()
+    }
+
+    /// Solos or unsolos one channel strip to the monitor. A plain click
+    /// adds to the solo, so several strips can be heard together; `exclusive`
+    /// (an Option-click) solos this strip alone, clearing every other solo.
+    /// Changes only what the monitor plays, never the program mix, the
+    /// stream, or the recording, and touches no device. Session state, never
+    /// autosaved; the button's own `tap` records the click.
+    ///
+    /// - Parameters:
+    ///   - isSoloed: Whether the strip is soloed.
+    ///   - id: The strip's input id.
+    ///   - exclusive: Whether soloing this strip clears every other solo.
+    func setStripSoloed(_ isSoloed: Bool, forStrip id: InputID, exclusive: Bool = false) {
+        guard isOnMixer(id) else { return }
+        let next = Self.soloedStrips(after: soloedStrips, setting: isSoloed, for: id, exclusive: exclusive)
+        for cleared in soloedStrips.subtracting(next) {
+            mixer.setSoloed(false, forInput: cleared)
+        }
+        for added in next.subtracting(soloedStrips) {
+            mixer.setSoloed(true, forInput: added)
+        }
+        soloedStrips = next
+    }
+
+    /// Unsolos every soloed input that is no longer a strip, so the monitor
+    /// never stays on a solo bus with nothing left to hear and no button to
+    /// turn it off. Called whenever ``mixerStrips`` changes.
+    func releaseSolosOffMixer() {
+        let gone = soloedStrips.subtracting(mixerStrips.map(\.id))
+        guard !gone.isEmpty else { return }
+        for id in gone {
+            mixer.setSoloed(false, forInput: id)
+        }
+        soloedStrips.subtract(gone)
+    }
+
+    /// The soloed strips after one solo click, as a pure function: a plain
+    /// click adds or removes its strip, and an exclusive one soloing a strip
+    /// leaves that strip alone soloed. An exclusive click unsoloing a strip
+    /// just removes it.
+    ///
+    /// - Parameters:
+    ///   - current: The soloed strips before the click.
+    ///   - isSoloed: Whether the click solos the strip.
+    ///   - id: The clicked strip's input id.
+    ///   - exclusive: Whether the click was exclusive (Option-click).
+    /// - Returns: The soloed strips after the click.
+    nonisolated static func soloedStrips(
+        after current: Set<InputID>, setting isSoloed: Bool, for id: InputID, exclusive: Bool
+    ) -> Set<InputID> {
+        guard isSoloed else { return current.subtracting([id]) }
+        return exclusive ? [id] : current.union([id])
     }
 
     /// Turns one channel strip's audio follows video on or off (GLOSSARY.md,

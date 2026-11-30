@@ -376,6 +376,57 @@ struct MonitorOverlayTests {
         #expect(model.monitorOverlayLineup(for: .preview).entries.first?.parameters == ["width": .double(5)])
     }
 
+    @Test("every tally border is one point wide until the width is set, then takes the clamped width")
+    func tallyBorderWidth() async throws {
+        let suiteName = makeSuiteName()
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let model = try makeModel(suiteName: suiteName)
+        model.fillMonitorOverlayCatalog(with: try await firstPartyProviders())
+        #expect(model.tallyBorderWidth == 1)
+        model.setTallyBorderWidth(4)
+        #expect(model.tallyBorderWidth == 4)
+        #expect(
+            model.monitorOverlayLineup(for: .program).entries.first?.parameters
+                == ["width": .double(4), "hairline": .bool(false)])
+        #expect(
+            model.monitorOverlayLineup(for: .preview).entries.first?.parameters
+                == ["width": .double(4), "hairline": .bool(false)])
+        model.setTallyBorderWidth(20)
+        #expect(model.tallyBorderWidth == 8)
+        model.setTallyBorderWidth(0)
+        #expect(model.tallyBorderWidth == 1)
+        model.resetMonitorOverlayParameters(ofOverlay: TallyBorderOverlayProvider.overlayID)
+        #expect(model.tallyBorderWidth == 1)
+    }
+
+    @Test("Hairline draws every tally border one device pixel wide, and choosing a width turns it off")
+    func tallyBorderHairline() async throws {
+        let suiteName = makeSuiteName()
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let model = try makeModel(suiteName: suiteName)
+        model.fillMonitorOverlayCatalog(with: try await firstPartyProviders())
+        #expect(model.isTallyBorderHairline == false)
+        model.setTallyBorderWidth(3)
+
+        model.setTallyBorderHairline()
+        #expect(model.isTallyBorderHairline)
+        #expect(model.tallyBorderWidth == 3)
+        #expect(model.tallyBorderLineWidth(displayScale: 2) == 0.5)
+        #expect(model.tallyBorderLineWidth(displayScale: 1) == 1)
+        #expect(model.monitorOverlayLineup(for: .program).entries.first?.parameters["hairline"] == .bool(true))
+
+        model.setTallyBorderWidth(2)
+        #expect(model.isTallyBorderHairline == false)
+        #expect(model.tallyBorderLineWidth(displayScale: 2) == 2)
+    }
+
+    @Test("a hairline is one pixel at any display scale; a width in points is that width at every scale")
+    func tallyBorderLineWidthRule() {
+        #expect(EngineModel.tallyBorderLineWidth(points: 4, isHairline: true, displayScale: 3) == 1.0 / 3)
+        #expect(EngineModel.tallyBorderLineWidth(points: 4, isHairline: false, displayScale: 3) == 4)
+        #expect(EngineModel.tallyBorderLineWidth(points: 4, isHairline: true, displayScale: 0) == 1)
+    }
+
     @Test("VU meters read the master on program, an input's strip on its tile, and nothing on preview")
     func meterSubjects() async throws {
         let suiteName = makeSuiteName()

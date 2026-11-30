@@ -686,7 +686,7 @@ surface is:
 - `SidebarRow` — the pure row derivation behind the leading sidebar.
 - `SidebarSection` — the closed list of the sidebar's eleven sections.
 - `SidebarPreferences` — which sidebar sections are open, per Mac.
-- `WindowLayoutPreferences` — whether the inspector column is shown, per Mac.
+- `WindowLayoutPreferences` — whether the inspector, shot bank, and mixer are shown, per Mac.
 - `ContentView` — the main window's detail column: monitors over controls.
 - `TransitionPanel` — the Cut, Take, transition, and duration controls.
 - `TakeTransitionKind` — the transition kinds the switcher's picker offers.
@@ -700,7 +700,8 @@ surface is:
 - `DestinationEdit` — the pure destination state behind those rows.
 - `DestinationTemplateMatching` (file) — which template a typed URL matches.
 - `DestinationTemplateURLKey` — a URL reduced for template comparison.
-- `MixerView` — the console mixer panel: strip columns and a master column.
+- `MixerView` — the console mixer panel: strip panels, master, monitor row.
+- `StripRowSpacer` — hidden stand-ins aligning the master strip's rows.
 - `FaderScale` — the pure mapping between fader travel and linear gain.
 - `EffectChainView` — one strip's audio effect chain editor, in a popover.
 - `LayerEffectChainView` — one layer's video effect chain editor.
@@ -723,6 +724,7 @@ surface is:
 - `PeakSubject` — whose peak a readout shows: a strip or the master.
 - `PeakFigure` — the observable text and over state of one peak readout.
 - `MasterMeter` — the master's post-fader stereo meter, two capsules.
+- `MeterScale` — the decibel scale standing beside each meter.
 - `MeterCapsule` — the one meter capsule every meter draws.
 - `MeterCapsuleView` — the capsule's layer-backed `NSView`.
 - `MeterSubject` — what one capsule shows: a strip or a master channel.
@@ -765,6 +767,7 @@ surface is:
 - `StatusBarView` — the status bar: recording, on-air, and format readings.
 - `StatusBarCommands` — the View-menu Show/Hide Status Bar item, ⌘/.
 - `SidebarVisibilityCommands` — the View-menu Show/Hide Sidebar item, ⌃⌘S.
+- `SurfaceVisibilityCommands` — the View-menu Show/Hide Shot Bank and Show/Hide Mixer items.
 - `StatusBarItem` — the pure lamp and symbol reading behind the status bar.
 - `StreamHealth` — whether a live stream is delivered well, for the bar.
 - `KeepAwakePreferences` — whether a stream or recording keeps the Mac awake.
@@ -922,6 +925,7 @@ surface is:
 - `MultiviewTile` — the pure tile derivation and its tally rule.
 - `Tally` — the red and green tint pair every tally draws from.
 - `MultiviewCommands` — the View-menu command opening multiview, ⌥⌘M.
+- `TallyBorderCommands` — the View menu's Tally Border Width submenu, for every tally border.
 - `ProgramCommands` — the Program menu: size, frame rate, and snapshots.
 - `ProgramSize` — the named program sizes, from SD to 4K.
 - `ProgramFormatChoice` — the offered sizes, frame rates, and labels.
@@ -935,7 +939,7 @@ surface is:
 - `SettingsPane` — the closed list of built-in settings panes.
 - `SettingsSelection` — what the list selects: a built-in or plug-in pane.
 - `SettingsCommands` — the app-menu Settings… item, ⌘,.
-- `GeneralSettingsView` — the General pane: appearance, status bar, snapshots.
+- `GeneralSettingsView` — the General pane: appearance, keep awake, snapshots.
 - `StreamingSettingsView` — the Streaming pane: destinations, status, history.
 - `StreamHistorySection` — the pane's Stream History: totals, list, clear.
 - `StreamHistoryRow` — one session on one line, with an ending marker.

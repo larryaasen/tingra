@@ -284,7 +284,7 @@ struct MasterMeter: View {
     /// The meter's travel in points — shared by every fader and meter on the
     /// panel, the strips' and the monitor's, so they all read against one
     /// length.
-    static let length: CGFloat = 120
+    nonisolated static let length: CGFloat = 120
 
     /// The master meter body: the left channel beside the right, standing.
     var body: some View {
@@ -415,8 +415,9 @@ final class MeterBallistics {
     /// The decay rate, in dB per second.
     private static let decayPerSecond: Double = 20
 
-    /// The dBFS level the meter's scale bottoms out at.
-    private static let floorDecibels: Double = -60
+    /// The dBFS level the meter's scale bottoms out at — also where the
+    /// ``MeterScale`` beside it ends.
+    nonisolated static let floorDecibels: Double = -60
 
     /// Creates ballistics resting at the floor.
     init() {}
@@ -435,7 +436,7 @@ final class MeterBallistics {
         lastDrawn = date
         rms = max(Self.decibels(reading.rms), rms - decay)
         peak = max(Self.decibels(reading.peak), peak - decay)
-        return (Self.fraction(rms), Self.fraction(peak))
+        return (Self.fraction(forDecibels: rms), Self.fraction(forDecibels: peak))
     }
 
     /// A linear sample magnitude in dBFS (`-.infinity` for silence).
@@ -444,8 +445,8 @@ final class MeterBallistics {
     }
 
     /// A dBFS level as a fill fraction of the meter's −60…0 scale, clamped
-    /// to `0`...`1`.
-    private static func fraction(_ decibels: Double) -> Double {
+    /// to `0`...`1` — the meter's scale, which ``MeterScale`` reads too.
+    nonisolated static func fraction(forDecibels decibels: Double) -> Double {
         min(1, max(0, 1 - decibels / floorDecibels))
     }
 }

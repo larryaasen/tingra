@@ -83,9 +83,15 @@ are the checks still open from those, pointing at their records there.
       small control size, the horizontal scroll with many strips, and a
       double-click on a fader returning it to unity. Not seen by the
       building session — Larry's Xcode debug instance was running.
-    - [ ] Later slices, each named in the record: typed dB entry, a scale
-      beside the meter, narrow/wide strips, solo as pre-fader listen on the
-      monitor bus (never in place), strip color and icon, in-place rename.
+    - [ ] Later slices, each named in the record: typed dB entry,
+      narrow/wide strips, strip color and icon, in-place rename.
+  - [ ] **Left open from “The mixer layout and solo”** (built 2026-11-29;
+    ARCHITECTURE.md):
+    - [ ] Check by hand, in dark and light: the strip panels, the master
+      rows lining up with the strips', the meter scales, the monitor
+      controls in the heading row, the orange mute and tinted solo, and solo
+      in headphones (a plain click adds, Option-click solos one alone). Not
+      seen by the building session.
   - [ ] **Left open from “The mixer shows what the show uses”** (built
     2026-11-07; ARCHITECTURE.md, "Per-strip routing", the amendment):
     - [ ] Check by hand: the Add Channel menu beside the Mixer heading, a

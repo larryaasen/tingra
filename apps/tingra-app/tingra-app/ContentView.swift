@@ -72,6 +72,14 @@ struct ContentView: View {
     /// because a menu command cannot present a sheet itself.
     @Binding var isCustomSizePresented: Bool
 
+    /// Whether the shot bank and its Shots heading are shown, set from the
+    /// View menu (``SurfaceVisibilityCommands``) and owned by the app scene.
+    let isShotBankVisible: Bool
+
+    /// Whether the mixer is shown, set from the View menu
+    /// (``SurfaceVisibilityCommands``) and owned by the app scene.
+    let isMixerVisible: Bool
+
     /// The window's undo manager, handed to the model on appearance
     /// (``EngineModel/undoManager``).
     @Environment(\.undoManager) private var undoManager
@@ -164,7 +172,9 @@ struct ContentView: View {
 
                     LayerTreeEditorView(model: model)
 
-                    MixerView(model: model)
+                    if isMixerVisible {
+                        MixerView(model: model)
+                    }
                 }
                 .padding(Self.columnPadding)
             }
@@ -317,21 +327,34 @@ struct ContentView: View {
                 )
             }
 
-            HStack(spacing: 6) {
-                Text("Shots", comment: "Heading over the shot bank beneath the monitors")
-                    .font(.headline)
-                addShotMenu
-                // The bank's red cue: a click on a tile below goes to air.
-                if model.switchingMode == .takeToProgram {
-                    TakeToProgramCue()
-                }
+            if isShotBankVisible {
+                shotBank(contentWidth: contentWidth)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
 
-            ShotBankView(model: model, height: ShotBankView.height(forRowWidth: contentWidth)) { shot in
-                renameText = shot.name
-                shotBeingRenamed = shot
+    /// The **Shots** heading, with its Add Shot menu and the Take to Program
+    /// cue, over the shot bank: the part of the monitoring section the View
+    /// menu's Hide Shot Bank removes.
+    ///
+    /// - Parameter contentWidth: The width inside the column's padding.
+    /// - Returns: The heading over the bank.
+    @ViewBuilder
+    private func shotBank(contentWidth: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            Text("Shots", comment: "Heading over the shot bank beneath the monitors")
+                .font(.headline)
+            addShotMenu
+            // The bank's red cue: a click on a tile below goes to air.
+            if model.switchingMode == .takeToProgram {
+                TakeToProgramCue()
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        ShotBankView(model: model, height: ShotBankView.height(forRowWidth: contentWidth)) { shot in
+            renameText = shot.name
+            shotBeingRenamed = shot
         }
     }
 

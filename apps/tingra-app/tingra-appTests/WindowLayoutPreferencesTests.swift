@@ -51,4 +51,29 @@ struct WindowLayoutPreferencesTests {
 
         #expect(try Self.makeStore(suiteName: suiteName).isInspectorPresented)
     }
+
+    @Test("the shot bank and the mixer are shown on a fresh install")
+    func surfacesShownByDefault() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let store = try Self.makeStore(suiteName: suiteName)
+
+        #expect(store.isShotBankVisible)
+        #expect(store.isMixerVisible)
+    }
+
+    @Test("a hidden shot bank or mixer stays hidden for the next launch, each on its own")
+    func hiddenSurfacesPersist() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+
+        try Self.makeStore(suiteName: suiteName).setShotBankVisible(false)
+        #expect(try Self.makeStore(suiteName: suiteName).isShotBankVisible == false)
+        #expect(try Self.makeStore(suiteName: suiteName).isMixerVisible)
+
+        try Self.makeStore(suiteName: suiteName).setMixerVisible(false)
+        try Self.makeStore(suiteName: suiteName).setShotBankVisible(true)
+        #expect(try Self.makeStore(suiteName: suiteName).isShotBankVisible)
+        #expect(try Self.makeStore(suiteName: suiteName).isMixerVisible == false)
+    }
 }

@@ -4,6 +4,12 @@
 - sdk: Added the application input kind, for an application's sound captured as an audio input.
 - sdk: Added the monitor overlay seam, so a plug-in can draw on any monitor for the operator alone.
 - app: You can now take a shot to program with one click by setting Shot Click to Take to Program.
+- app: Tally borders are now 1 point wide everywhere, and you can change their width from the View menu.
+- app: You can now hide the shot bank or the mixer from the View menu.
+- app: Show Status Bar left General settings; the View menu now shows and hides the status bar.
+- app: The mixer lines up its channels, shows a dB scale by each meter, and puts Monitor in its heading.
+- app: You can now solo channels to hear them alone on the monitor, while the program mix stays unchanged.
+- app: You can now draw tally borders as a one pixel hairline from View > Tally Border Width > Hairline.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.
@@ -17,6 +23,7 @@
 - engine: Bounded every input's frame and audio streams, so a stalled consumer cannot grow memory.
 - engine: Registered the display reconfiguration callback on the main actor, like the workspace observers.
 - repo: Added Tingra.app's release, a notarized disk image and tingra cask, cut with the CLI by release.sh.
+- engine: Added solo and a monitor feed of its own to AudioMixer, so solo never reaches the program.
 
 # 0.2.1 11/25/2026
 

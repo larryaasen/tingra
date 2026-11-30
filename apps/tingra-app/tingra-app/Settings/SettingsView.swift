@@ -142,9 +142,6 @@ struct SettingsView: View {
     /// The app's appearance, edited by the General pane.
     @Bindable var appearance: AppearanceModel
 
-    /// Whether the windows carry a status bar, edited by the General pane.
-    @Bindable var statusBar: StatusBarModel
-
     /// How long the app has been running, shown by the About pane.
     let uptime: AppUptime
 
@@ -340,7 +337,7 @@ struct SettingsView: View {
     @ViewBuilder private func paneBody(for pane: SettingsPane) -> some View {
         switch pane {
         case .general:
-            GeneralSettingsView(model: model, appearance: appearance, statusBar: statusBar)
+            GeneralSettingsView(model: model, appearance: appearance)
         case .streaming: StreamingSettingsView(model: model)
         case .recording: RecordingSettingsView(model: model)
         case .permissions: PermissionsSettingsView(model: model)

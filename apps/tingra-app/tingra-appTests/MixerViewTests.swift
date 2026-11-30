@@ -10,6 +10,8 @@
 import AppKit
 import Foundation
 import Testing
+import TingraAudio
+import TingraPlugInKit
 
 @testable import TingraApp
 
@@ -85,5 +87,126 @@ struct MasterMuteModelTests {
         try makeModel(suiteName: suiteName).setMasterMuted(true)
 
         #expect(try makeModel(suiteName: suiteName).isMasterMuted == false)
+    }
+}
+
+/// Solo: a listen on the monitor, never a cut on the program. A plain click
+/// adds to the solo, an Option-click solos one strip alone, and a strip that
+/// leaves the mixer takes its solo with it.
+@Suite("EngineModel solo")
+@MainActor
+struct SoloModelTests {
+    /// Two strip ids used throughout.
+    private let first = InputID(rawValue: "first")
+    private let second = InputID(rawValue: "second")
+
+    /// A model over throwaway preferences and a silent monitor, holding two
+    /// strips.
+    private func makeModel(suiteName: String) throws -> EngineModel {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        let model = EngineModel(
+            monitor: SilentMonitor(), snapshotPreferences: SnapshotPreferences(defaults: defaults),
+            recordingPreferences: RecordingPreferences(defaults: defaults))
+        model.mixerStrips = [
+            MixerStrip(id: first, name: "First", level: 1, pan: 0, isMuted: false),
+            MixerStrip(id: second, name: "Second", level: 1, pan: 0, isMuted: true),
+        ]
+        return model
+    }
+
+    @Test("a plain click adds to the solo and a second click takes its strip back off")
+    func plainClicksAddAndRemove() {
+        var soloed = EngineModel.soloedStrips(after: [], setting: true, for: first, exclusive: false)
+        soloed = EngineModel.soloedStrips(after: soloed, setting: true, for: second, exclusive: false)
+        #expect(soloed == [first, second])
+        #expect(EngineModel.soloedStrips(after: soloed, setting: false, for: first, exclusive: false) == [second])
+    }
+
+    @Test("an Option-click solos its strip alone, and unsoloing with Option only removes that strip")
+    func exclusiveClicks() {
+        #expect(EngineModel.soloedStrips(after: [first], setting: true, for: second, exclusive: true) == [second])
+        #expect(
+            EngineModel.soloedStrips(after: [first, second], setting: false, for: second, exclusive: true) == [first])
+    }
+
+    @Test("soloing reaches the mixer, and the mixer's solo matches the model's")
+    func soloReachesTheMixer() throws {
+        let suiteName = "SoloModelTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let model = try makeModel(suiteName: suiteName)
+
+        model.setStripSoloed(true, forStrip: first)
+        model.setStripSoloed(true, forStrip: second)
+        #expect(model.soloedStrips == [first, second])
+        #expect(model.mixer.soloedInputs == [first, second])
+
+        model.setStripSoloed(true, forStrip: second, exclusive: true)
+        #expect(model.soloedStrips == [second])
+        #expect(model.mixer.soloedInputs == [second])
+    }
+
+    @Test("an input that is not on the mixer cannot be soloed")
+    func offMixerInputIsNotSoloed() throws {
+        let suiteName = "SoloModelTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let model = try makeModel(suiteName: suiteName)
+
+        model.setStripSoloed(true, forStrip: InputID(rawValue: "elsewhere"))
+        #expect(model.soloedStrips.isEmpty)
+        #expect(model.mixer.soloedInputs.isEmpty)
+    }
+
+    @Test("a strip leaving the mixer takes its solo with it, on the model and the mixer")
+    func leavingStripReleasesItsSolo() throws {
+        let suiteName = "SoloModelTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let model = try makeModel(suiteName: suiteName)
+        model.setStripSoloed(true, forStrip: first)
+        model.setStripSoloed(true, forStrip: second)
+
+        model.mixerStrips.removeAll { $0.id == first }
+
+        #expect(model.soloedStrips == [second])
+        #expect(model.mixer.soloedInputs == [second])
+    }
+
+    @Test("solo is session state: a new model starts with nothing soloed")
+    func aNewModelStartsUnsoloed() throws {
+        let suiteName = "SoloModelTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        #expect(try makeModel(suiteName: suiteName).soloedStrips.isEmpty)
+    }
+}
+
+/// The decibel scale beside each meter: its marks must sit where the meter
+/// draws those levels.
+@Suite("MeterScale")
+struct MeterScaleTests {
+    @Test("the scale marks every 12 dB from full scale down to the meter's floor")
+    func marksSpanTheMeter() {
+        #expect(MeterScale.marks == [0, -12, -24, -36, -48, -60])
+        #expect(MeterScale.marks.last == MeterBallistics.floorDecibels)
+    }
+
+    @Test("full scale sits at the top, the floor at the bottom, and -30 dB halfway")
+    func marksSitWhereTheMeterDraws() {
+        #expect(MeterScale.offset(forDecibels: 0) == 0)
+        #expect(MeterScale.offset(forDecibels: MeterBallistics.floorDecibels) == MasterMeter.length)
+        #expect(MeterScale.offset(forDecibels: -30) == MasterMeter.length / 2)
+    }
+
+    @Test("the scale is exactly as tall as the meters and faders it stands beside")
+    func scaleMatchesTheMeterLength() {
+        #expect(MeterScale.length == MasterMeter.length)
+    }
+}
+
+/// The room around the meter scale: the end figures overhang the meter by
+/// half a line, and the scale keeps that much clear above and below.
+@Suite("MeterScale overhang")
+struct MeterScaleOverhangTests {
+    @Test("the scale keeps half a 9-point figure's line clear at each end")
+    func overhangCoversHalfAFigure() {
+        #expect(MeterScale.overhang >= 9 / 2)
     }
 }

@@ -969,6 +969,128 @@ struct AudioMixerTests {
         }
     }
 
+    // MARK: Solo and the monitor feed
+
+    /// A mixer over two mono strips, a quiet one and a loud one, with the
+    /// loud one's fader down and muted, so anything heard of it is solo.
+    private func makeSoloMixer(ticks tickCount: Int = 1) throws -> AudioMixer {
+        let quiet = try #require(
+            makeAudio(channels: [[Float](repeating: 0.25, count: format.blockFrames)], sampleRate: format.sampleRate))
+        let loud = try #require(
+            makeAudio(channels: [[Float](repeating: 0.5, count: format.blockFrames)], sampleRate: format.sampleRate))
+        let mixer = makeMixer(tickTimes: ticks(tickCount))
+        mixer.setChannelStrips([
+            ChannelStrip(input: FakeAudioInput(id: "quiet", buffers: [quiet])),
+            ChannelStrip(input: FakeAudioInput(id: "loud", buffers: [loud]), level: 0, isMuted: true),
+        ])
+        return mixer
+    }
+
+    @Test("with nothing soloed the monitor feed is the program block, sample for sample")
+    func monitorFeedIsTheProgramWithoutSolo() async throws {
+        let mixer = try makeSoloMixer()
+        await letFillTasksDrain()
+
+        let program = mixer.programAudio(bufferingPolicy: .unbounded)
+        let monitor = mixer.monitorAudio(bufferingPolicy: .unbounded)
+        mixer.start()
+        let programBlock = try #require(await collect(program, limit: 1).first)
+        let monitorBlock = try #require(await collect(monitor, limit: 1).first)
+
+        #expect(monitorBlock.presentationTime == programBlock.presentationTime)
+        let monitorSamples = try #require(samples(of: monitorBlock, sampleRate: format.sampleRate))
+        let programSamples = try #require(samples(of: programBlock, sampleRate: format.sampleRate))
+        #expect(monitorSamples == programSamples)
+    }
+
+    @Test("a soloed strip reaches the monitor pre-fader, while the program keeps its own mix")
+    func soloIsAPreFaderListen() async throws {
+        let mixer = try makeSoloMixer()
+        mixer.setSoloed(true, forInput: InputID(rawValue: "loud"))
+        await letFillTasksDrain()
+
+        let program = mixer.programAudio(bufferingPolicy: .unbounded)
+        let monitor = mixer.monitorAudio(bufferingPolicy: .unbounded)
+        mixer.start()
+        let programBlock = try #require(await collect(program, limit: 1).first)
+        let programSamples = try #require(samples(of: programBlock, sampleRate: format.sampleRate))
+        let monitorBlock = try #require(await collect(monitor, limit: 1).first)
+        let monitorSamples = try #require(samples(of: monitorBlock, sampleRate: format.sampleRate))
+
+        // The loud strip is muted at zero level, yet solo hears it at its
+        // delivered 0.5; the quiet strip is not soloed, so it is not heard.
+        #expect(abs((monitorSamples[0].first ?? 0) - 0.5) < 0.0001)
+        #expect(monitorSamples[0] == monitorSamples[1])
+        // The program still carries only the quiet strip.
+        #expect(abs((programSamples[0].first ?? 0) - 0.25) < 0.0001)
+    }
+
+    @Test("several soloed strips sum on the monitor")
+    func soloedStripsSum() async throws {
+        let mixer = try makeSoloMixer()
+        mixer.setSoloed(true, forInput: InputID(rawValue: "loud"))
+        mixer.setSoloed(true, forInput: InputID(rawValue: "quiet"))
+        await letFillTasksDrain()
+
+        let monitor = mixer.monitorAudio(bufferingPolicy: .unbounded)
+        mixer.start()
+        let monitorBlock = try #require(await collect(monitor, limit: 1).first)
+        let monitorSamples = try #require(samples(of: monitorBlock, sampleRate: format.sampleRate))
+
+        #expect(abs((monitorSamples[0].first ?? 0) - 0.75) < 0.0001)
+        #expect(mixer.soloedInputs == [InputID(rawValue: "loud"), InputID(rawValue: "quiet")])
+    }
+
+    @Test("solo follows the strip's pan, and the master mute does not silence it")
+    func soloKeepsPanAndIgnoresTheMaster() async throws {
+        let audio = try #require(
+            makeAudio(channels: [[Float](repeating: 0.5, count: format.blockFrames)], sampleRate: format.sampleRate))
+        let mixer = makeMixer(tickTimes: ticks(1))
+        mixer.setChannelStrips([ChannelStrip(input: FakeAudioInput(id: "mic", buffers: [audio]), pan: -1)])
+        mixer.setSoloed(true, forInput: InputID(rawValue: "mic"))
+        mixer.setMasterMuted(true)
+        await letFillTasksDrain()
+
+        let monitor = mixer.monitorAudio(bufferingPolicy: .unbounded)
+        mixer.start()
+        let monitorBlock = try #require(await collect(monitor, limit: 1).first)
+        let monitorSamples = try #require(samples(of: monitorBlock, sampleRate: format.sampleRate))
+
+        #expect((monitorSamples[0].first ?? 0) > 0.5)
+        #expect(monitorSamples[1].allSatisfy { $0 == 0 })
+    }
+
+    @Test("unsoloing the last strip returns the monitor to the program, and stop clears every solo")
+    func unsoloAndStopRestoreTheProgram() async throws {
+        let mixer = try makeSoloMixer()
+        mixer.setSoloed(true, forInput: InputID(rawValue: "loud"))
+        mixer.setSoloed(false, forInput: InputID(rawValue: "loud"))
+        #expect(mixer.soloedInputs.isEmpty)
+        await letFillTasksDrain()
+
+        let monitor = mixer.monitorAudio(bufferingPolicy: .unbounded)
+        mixer.start()
+        let monitorBlock = try #require(await collect(monitor, limit: 1).first)
+        let monitorSamples = try #require(samples(of: monitorBlock, sampleRate: format.sampleRate))
+        #expect(abs((monitorSamples[0].first ?? 0) - 0.25) < 0.0001)
+
+        mixer.setSoloed(true, forInput: InputID(rawValue: "quiet"))
+        mixer.stop()
+        #expect(mixer.soloedInputs.isEmpty)
+    }
+
+    @Test("stop finishes the monitor stream")
+    func stopFinishesTheMonitorStream() async {
+        let mixer = makeMixer(tickTimes: [])
+        let monitor = mixer.monitorAudio(bufferingPolicy: .unbounded)
+        mixer.stop()
+        var count = 0
+        for await _ in monitor {
+            count += 1
+        }
+        #expect(count == 0)
+    }
+
     @Test("two strips sum on the master — the master reads the mix, not the loudest strip")
     func masterReadsTheSum() async throws {
         let quiet = try #require(
