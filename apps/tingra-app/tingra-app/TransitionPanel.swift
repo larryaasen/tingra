@@ -78,14 +78,11 @@ struct TransitionPanel: View {
     /// selection.
     @Bindable var model: EngineModel
 
-    /// The panel: heading, then the one row — Cut, Take, the transition kind
+    /// The panel (``PanelChrome``), titled Transition: the one row — Cut, Take, the transition kind
     /// (and its detail picker), the duration, and the hint while nothing is
     /// staged — then the switching mode on its own line.
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Transition", comment: "Section heading over the Cut, Take, and transition controls")
-                .font(.headline)
-
+        PanelChrome(Text("Transition", comment: "Section heading over the Cut, Take, and transition controls")) {
             HStack(spacing: 12) {
                 // Cut left of Take, the order the two live side by side on a
                 // hardware panel: CUT takes instantly, AUTO takes over the

@@ -72,13 +72,9 @@ struct ContentView: View {
     /// because a menu command cannot present a sheet itself.
     @Binding var isCustomSizePresented: Bool
 
-    /// Whether the shot bank and its Shots heading are shown, set from the
-    /// View menu (``SurfaceVisibilityCommands``) and owned by the app scene.
-    let isShotBankVisible: Bool
-
-    /// Whether the mixer is shown, set from the View menu
-    /// (``SurfaceVisibilityCommands``) and owned by the app scene.
-    let isMixerVisible: Bool
+    /// How the panels are arranged and which are hidden, and whether the
+    /// window is in Arrange mode, owned by the app scene (``PanelCommands``).
+    let panels: PanelArrangement
 
     /// The window's undo manager, handed to the model on appearance
     /// (``EngineModel/undoManager``).
@@ -97,49 +93,58 @@ struct ContentView: View {
     /// name when the dialog opens.
     @State private var renameText = ""
 
-    /// The padding around the window's column of surfaces. Read by
+    /// The padding around the window's column of panels. Read by
     /// ``StatusBarView`` too, so the bar's readings line up with the panel
-    /// headings above them.
+    /// titles above them.
     static let columnPadding: CGFloat = 20
 
-    /// The gap between stacked surfaces — and, in the monitoring section,
-    /// between the two monitors and between the monitors, the Shots heading,
-    /// and the shot bank.
+    /// The gap between stacked panels, between the two panels of a row, and
+    /// between the two monitors inside the Monitors panel.
     private static let sectionSpacing: CGFloat = 12
 
     /// The shortest the monitors may be, so both stay readable in a window
     /// near the 640-point minimum width.
     private static let minimumMonitorsHeight: CGFloat = 150
 
-    /// The width inside the column's padding.
+    /// The width of the column of panels: the window's width less the
+    /// column's padding on both sides.
     ///
     /// - Parameter width: The window's width.
-    /// - Returns: The usable content width.
-    private static func contentWidth(forWindowWidth width: CGFloat) -> CGFloat {
+    /// - Returns: The width a full-width row takes.
+    private static func columnWidth(forWindowWidth width: CGFloat) -> CGFloat {
         width - columnPadding * 2
     }
 
-    /// The monitors' height for a given window width: exactly what two
-    /// side-by-side 16:9 monitors need when they split the content width
-    /// evenly.
+    /// The width inside a panel: the panel's width less its own inset on both
+    /// sides.
+    ///
+    /// - Parameter width: The panel's width.
+    /// - Returns: The width the panel's content is laid out in.
+    private static func contentWidth(forPanelWidth width: CGFloat) -> CGFloat {
+        width - PanelChrome<EmptyView, EmptyView>.contentInset * 2
+    }
+
+    /// The monitors' height for a given content width: exactly what two
+    /// side-by-side 16:9 monitors need when they split it evenly.
     ///
     /// Derived from the **width** rather than taken as a share of the height
     /// because 16:9 monitors have no use for surplus vertical room — a taller
     /// section only grows the letterbox bars above and below the picture. This
     /// way the monitors grow when the window widens, waste nothing when it
-    /// heightens, and the surfaces below scroll into reach either way. The
-    /// shot bank beneath them sizes its own tiles from the same width
+    /// heightens, and the panels below scroll into reach either way. The
+    /// shot bank sizes its own tiles from the same width
     /// (``ShotBankView/height(forRowWidth:)``).
     ///
-    /// - Parameter width: The window's width.
+    /// - Parameter width: The width inside the Monitors panel.
     /// - Returns: The monitors' height, floored at ``minimumMonitorsHeight``.
-    private static func monitorsHeight(forWindowWidth width: CGFloat) -> CGFloat {
-        let eachMonitorWidth = (contentWidth(forWindowWidth: width) - sectionSpacing) / 2
+    private static func monitorsHeight(forContentWidth width: CGFloat) -> CGFloat {
+        let eachMonitorWidth = (width - sectionSpacing) / 2
         return max(minimumMonitorsHeight, eachMonitorWidth * 9 / 16)
     }
 
-    /// The window body: the monitoring section on top, the controls beneath,
-    /// the whole column scrollable.
+    /// The window body: a scrollable column of panels (``PanelColumn``), in
+    /// the rows the panel layout gives, one panel or two side by side in
+    /// each, with Arrange mode's bar over it while the panels are moved.
     ///
     /// **Why it scrolls, and why the top section is measured rather than
     /// flexible.** The column stacks five surfaces — the monitors and the
@@ -165,18 +170,22 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: Self.sectionSpacing) {
-                    topSection(windowWidth: proxy.size.width)
-
-                    TransitionPanel(model: model)
-
-                    LayerTreeEditorView(model: model)
-
-                    if isMixerVisible {
-                        MixerView(model: model)
-                    }
+                PanelColumn(
+                    model: model,
+                    panels: panels,
+                    columnWidth: Self.columnWidth(forWindowWidth: proxy.size.width),
+                    spacing: Self.sectionSpacing
+                ) { panel, width in
+                    self.panel(panel, width: width)
                 }
                 .padding(Self.columnPadding)
+            }
+            // Arrange mode's bar stays put over the column while it scrolls,
+            // since the panels' own controls are inert until Done.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if panels.isArranging {
+                    PanelArrangeBar(model: model, panels: panels)
+                }
             }
             // The column scrolls under the status bar's material but ends
             // above it. Attaching `.inspector` moves this content into a
@@ -211,6 +220,7 @@ struct ContentView: View {
         // and the model is what registers layer edits against it.
         .onAppear {
             model.undoManager = undoManager
+            panels.undoManager = undoManager
         }
         // The layer editor follows the buses: a different shot has a
         // different layer tree, so the old selection is meaningless. Here
@@ -244,37 +254,55 @@ struct ContentView: View {
         }
     }
 
-    /// The monitoring section: the preview and program monitors side by side
-    /// across the full content width, each captioned beneath with the shot it
-    /// is showing, then a **Shots** heading over the shot bank.
+    /// One panel, laid out for the width its row gives it.
+    ///
+    /// - Parameters:
+    ///   - panel: The panel.
+    ///   - width: The panel's width.
+    /// - Returns: The panel.
+    @ViewBuilder
+    private func panel(_ panel: MainWindowPanel, width: CGFloat) -> some View {
+        let contentWidth = Self.contentWidth(forPanelWidth: width)
+        switch panel {
+        case .monitors:
+            monitorsPanel(contentWidth: contentWidth)
+        case .shots:
+            shotsPanel(contentWidth: contentWidth)
+        case .transition:
+            TransitionPanel(model: model)
+        case .layers:
+            LayerTreeEditorView(model: model)
+        case .mixer:
+            MixerView(model: model)
+        }
+    }
+
+    /// The **Monitors** panel: the preview and program monitors side by side
+    /// across the panel's width, each captioned beneath with the shot it is
+    /// showing.
     ///
     /// The monitors split the width evenly, which makes them the largest
     /// surface in the window at every size — the two pictures an operator
     /// reads most. Under each sits its **shot caption** — the name of the shot
     /// staged on preview, the name of the shot on program — because a picture
     /// alone does not say which shot made it: two shots can look alike on a
-    /// monitor and differ in what they reference, and the shot switcher's
+    /// monitor and differ in what they reference, and the shot bank's
     /// highlight is scrolled away while the operator watches. The captions
     /// ride outside the monitors' measured height, in their own row, so they
-    /// cost the pictures nothing. Below them, under a heading that names it,
-    /// sits the **shot bank** (``ShotBankView``): one tile per shot of the
-    /// active preset, so the row reads as what the operator can take rather
-    /// than as every input the Mac can see (ARCHITECTURE.md, "The shot
-    /// bank"). The heading wears a red cue (``TakeToProgramCue``) while the
-    /// switching mode is Take to Program.
+    /// cost the pictures nothing.
     ///
-    /// Both parts take a definite height from the window's width — the
-    /// monitors from ``monitorsHeight(forWindowWidth:)``, the bank from
-    /// ``ShotBankView/height(forRowWidth:)`` — so the section is laid out by
+    /// The monitors take a definite height from the panel's width
+    /// (``monitorsHeight(forContentWidth:)``), so the panel is laid out by
     /// arithmetic rather than by negotiation; see the body's note on why a
     /// scroll view leaves no other choice, and ``monitorsHeight`` on why the
     /// height comes from the width.
     ///
-    /// - Parameter windowWidth: The window's width, from the body's geometry.
-    /// - Returns: The monitoring section.
-    private func topSection(windowWidth: CGFloat) -> some View {
-        let contentWidth = Self.contentWidth(forWindowWidth: windowWidth)
-        return VStack(spacing: Self.sectionSpacing) {
+    /// - Parameter contentWidth: The width inside the panel.
+    /// - Returns: The Monitors panel.
+    private func monitorsPanel(contentWidth: CGFloat) -> some View {
+        PanelChrome(
+            Text("Monitors", comment: "Title of the main window panel holding the preview and program monitors")
+        ) {
             HStack(spacing: Self.sectionSpacing) {
                 // Preview left of program, the switcher convention: the
                 // operator reads left to right, staging then taking.
@@ -310,7 +338,7 @@ struct ContentView: View {
                 }
                 .snapshotMenu(model: model, subject: .program, tapName: "programMonitorSnapshot.menuItem")
             }
-            .frame(height: Self.monitorsHeight(forWindowWidth: windowWidth))
+            .frame(height: Self.monitorsHeight(forContentWidth: contentWidth))
 
             HStack(spacing: Self.sectionSpacing) {
                 shotCaption(
@@ -326,39 +354,41 @@ struct ContentView: View {
                     )
                 )
             }
-
-            if isShotBankVisible {
-                shotBank(contentWidth: contentWidth)
-            }
         }
     }
 
-    /// The **Shots** heading, with its Add Shot menu and the Take to Program
-    /// cue, over the shot bank: the part of the monitoring section the View
-    /// menu's Hide Shot Bank removes.
+    /// The **Shots** panel: the shot bank (``ShotBankView``), one tile per
+    /// shot of the active preset, so the row reads as what the operator can
+    /// take rather than as every input the Mac can see (ARCHITECTURE.md, "The
+    /// shot bank"). The Add Shot menu rides beside the title, as does the red
+    /// cue (``TakeToProgramCue``) while the switching mode is Take to Program.
+    /// The View menu's Hide Shots Panel removes the whole panel.
     ///
-    /// - Parameter contentWidth: The width inside the column's padding.
-    /// - Returns: The heading over the bank.
-    @ViewBuilder
-    private func shotBank(contentWidth: CGFloat) -> some View {
-        HStack(spacing: 6) {
-            Text("Shots", comment: "Heading over the shot bank beneath the monitors")
-                .font(.headline)
+    /// The bank's height comes from the panel's width
+    /// (``ShotBankView/height(forRowWidth:)``), for the reason the monitors'
+    /// does.
+    ///
+    /// - Parameter contentWidth: The width inside the panel.
+    /// - Returns: The Shots panel.
+    private func shotsPanel(contentWidth: CGFloat) -> some View {
+        PanelChrome(Text("Shots", comment: "Heading over the shot bank beneath the monitors")) {
             addShotMenu
             // The bank's red cue: a click on a tile below goes to air.
             if model.switchingMode == .takeToProgram {
                 TakeToProgramCue()
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        ShotBankView(model: model, height: ShotBankView.height(forRowWidth: contentWidth)) { shot in
-            renameText = shot.name
-            shotBeingRenamed = shot
+        } content: {
+            ShotBankView(
+                model: model,
+                height: ShotBankView.height(forRowWidth: contentWidth)
+            ) { shot in
+                renameText = shot.name
+                shotBeingRenamed = shot
+            }
         }
     }
 
-    /// The Add Shot menu right after the word Shots in the heading: a
+    /// The Add Shot menu right after the word Shots in the panel's title: a
     /// plus-in-a-circle glyph opening ``AddShotMenu`` on the bank surface,
     /// the same items as the Shots menu's and the sidebar's Shots section's
     /// Add Shot submenus. It sits beside the heading rather than

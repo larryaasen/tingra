@@ -100,28 +100,23 @@ struct MixerView: View {
     /// The corner radius of a strip's panel.
     static let panelCornerRadius: CGFloat = 8
 
-    /// The panel body: the heading row — the Add Channel menu, then the
-    /// monitor controls (``monitorControls``) — over the strips with the
+    /// The panel (``PanelChrome``): the heading row — the Add Channel menu,
+    /// then the monitor controls (``monitorControls``) — over the strips with the
     /// master strip right after them behind a separating line (or a placeholder
     /// saying how to add a channel).
     ///
-    /// The whole panel is **leading-aligned and only as wide as its
+    /// The strips are **leading-aligned and only as wide as their
     /// content**, so the master stands beside the last strip rather than at
-    /// the window's far edge, and the room beside the mixer stays free for
-    /// another section (Larry, 2026-11-29). Only when the strips outgrow the
+    /// the panel's far edge (Larry, 2026-11-29). Only when the strips outgrow the
     /// width offered do they scroll sideways, with the master still pinned
     /// beside them (``strips``).
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("Mixer", comment: "Section heading over the audio channel strips")
-                    .font(.headline)
-                AddChannelMenu(model: model)
+        PanelChrome(Text("Mixer", comment: "Section heading over the audio channel strips")) {
+            AddChannelMenu(model: model)
 
-                monitorControls
-                    .padding(.leading, 16)
-            }
-
+            monitorControls
+                .padding(.leading, 16)
+        } content: {
             HStack(alignment: .top, spacing: 8) {
                 if model.mixerStrips.isEmpty {
                     Text(
@@ -164,7 +159,6 @@ struct MixerView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .task {
             // Made before the style is read, so a change in between is not
             // missed.

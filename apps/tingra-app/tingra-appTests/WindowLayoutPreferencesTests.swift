@@ -12,9 +12,22 @@ import Testing
 
 @testable import TingraApp
 
-/// The main window's column visibility, persisted per Mac.
+/// The main window's column visibility and panel layout, persisted per Mac.
 @Suite("WindowLayoutPreferences")
 struct WindowLayoutPreferencesTests {
+    /// What the visibility keys the panel layout replaced held, and the
+    /// panels that should come out hidden.
+    struct LegacyVisibility: Sendable {
+        /// The stored shot bank visibility.
+        let shotBank: Bool
+
+        /// The stored mixer visibility.
+        let mixer: Bool
+
+        /// The panels the migrated layout hides.
+        let hidden: Set<MainWindowPanel>
+    }
+
     /// A store over a throwaway defaults suite, so no test touches the
     /// developer's own window layout.
     private static func makeStore(suiteName: String) throws -> WindowLayoutPreferences {
@@ -52,28 +65,89 @@ struct WindowLayoutPreferencesTests {
         #expect(try Self.makeStore(suiteName: suiteName).isInspectorPresented)
     }
 
-    @Test("the shot bank and the mixer are shown on a fresh install")
-    func surfacesShownByDefault() throws {
+    @Test("the panel layout is Standard with every panel shown on a fresh install")
+    func panelLayoutStandardByDefault() throws {
         let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = try Self.makeStore(suiteName: suiteName)
 
-        #expect(store.isShotBankVisible)
-        #expect(store.isMixerVisible)
+        #expect(try Self.makeStore(suiteName: suiteName).loadPanelLayout() == .standard)
     }
 
-    @Test("a hidden shot bank or mixer stays hidden for the next launch, each on its own")
-    func hiddenSurfacesPersist() throws {
+    @Test("a stored panel layout comes back for the next launch")
+    func panelLayoutPersists() throws {
         let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        var layout = PanelLayout(.sideBySide)
+        layout.setHidden(.layers, true)
 
-        try Self.makeStore(suiteName: suiteName).setShotBankVisible(false)
-        #expect(try Self.makeStore(suiteName: suiteName).isShotBankVisible == false)
-        #expect(try Self.makeStore(suiteName: suiteName).isMixerVisible)
+        try Self.makeStore(suiteName: suiteName).setPanelLayout(layout)
 
-        try Self.makeStore(suiteName: suiteName).setMixerVisible(false)
-        try Self.makeStore(suiteName: suiteName).setShotBankVisible(true)
-        #expect(try Self.makeStore(suiteName: suiteName).isShotBankVisible)
-        #expect(try Self.makeStore(suiteName: suiteName).isMixerVisible == false)
+        #expect(try Self.makeStore(suiteName: suiteName).loadPanelLayout() == layout)
+    }
+
+    @Test(
+        "a shot bank or mixer hidden before panel layouts stays hidden, each on its own",
+        arguments: [
+            LegacyVisibility(shotBank: false, mixer: true, hidden: [.shots]),
+            LegacyVisibility(shotBank: true, mixer: false, hidden: [.mixer]),
+            LegacyVisibility(shotBank: false, mixer: false, hidden: [.shots, .mixer]),
+            LegacyVisibility(shotBank: true, mixer: true, hidden: []),
+        ]
+    )
+    func legacyVisibilityMigrates(scenario: LegacyVisibility) throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(scenario.shotBank, forKey: WindowLayoutPreferences.legacyShotBankVisibleKey)
+        defaults.set(scenario.mixer, forKey: WindowLayoutPreferences.legacyMixerVisibleKey)
+
+        let layout = try Self.makeStore(suiteName: suiteName).loadPanelLayout()
+
+        #expect(layout.rows == PanelLayout.standard.rows)
+        #expect(layout.hidden == scenario.hidden)
+    }
+
+    @Test("writing the panel layout retires the old visibility keys")
+    func writingRetiresLegacyKeys() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(false, forKey: WindowLayoutPreferences.legacyShotBankVisibleKey)
+        defaults.set(false, forKey: WindowLayoutPreferences.legacyMixerVisibleKey)
+        let store = try Self.makeStore(suiteName: suiteName)
+
+        store.setPanelLayout(try store.loadPanelLayout())
+
+        #expect(defaults.object(forKey: WindowLayoutPreferences.legacyShotBankVisibleKey) == nil)
+        #expect(defaults.object(forKey: WindowLayoutPreferences.legacyMixerVisibleKey) == nil)
+        #expect(try store.loadPanelLayout().hidden == [.shots, .mixer])
+    }
+
+    @Test("a damaged stored layout throws, and the window falls back to Standard")
+    func damagedLayoutFallsBack() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(Data("not a layout".utf8), forKey: WindowLayoutPreferences.panelLayoutKey)
+        let store = try Self.makeStore(suiteName: suiteName)
+
+        #expect(throws: DecodingError.self) { try store.loadPanelLayout() }
+        #expect(store.panelLayout == .standard)
+    }
+
+    @Test("a stored layout from another build is repaired on loading")
+    func storedLayoutIsRepaired() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        let json = """
+            {"rows":[{"panels":["mixer","clock"],"leadingFraction":0.5}],"hidden":["monitors"]}
+            """
+        defaults.set(Data(json.utf8), forKey: WindowLayoutPreferences.panelLayoutKey)
+
+        let layout = try Self.makeStore(suiteName: suiteName).loadPanelLayout()
+
+        #expect(layout.rows.map(\.panels) == [[.mixer], [.monitors], [.shots], [.transition], [.layers]])
+        #expect(layout.hidden.isEmpty)
     }
 }

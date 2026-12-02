@@ -1,19 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Hairline" : {
-      "comment" : "View menu: the thinnest tally border, one pixel on any display, in the Tally Border Width submenu",
+    "Drag to resize; double-click for an even split" : {
+      "comment" : "Tooltip on the split between two main window panels in Arrange mode",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haarlinie"
+            "value" : "Zum Ändern der Größe ziehen; Doppelklick für eine gleichmäßige Teilung"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Línea fina"
+            "value" : "Arrastra para cambiar el tamaño; doble clic para dividir en partes iguales"
+          }
+        }
+      }
+    },
+    "Panel Split" : {
+      "comment" : "Accessibility label of the split between two main window panels",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereichsteilung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "División de paneles"
           }
         }
       }
@@ -1333,6 +1350,23 @@
         }
       }
     },
+    "Arrange Panels" : {
+      "comment" : "Undo action name for a change to the main window's panels\nView menu item that enters Arrange mode, where the main window's panels move",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereiche anordnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizar paneles"
+          }
+        }
+      }
+    },
     "Asked When First Used" : {
       "comment" : "Permissions settings: status of a permission macOS offers no way to check in advance",
       "localizations" : {
@@ -2490,7 +2524,7 @@
       }
     },
     "Done" : {
-      "comment" : "Plug-ins settings: button closing the Manage sheet",
+      "comment" : "Button ending Arrange mode for the main window's panels\nPlug-ins settings: button closing the Manage sheet",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2519,6 +2553,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrastra aquí una cámara, una pantalla o un generador, o elige «Añadir toma»."
+          }
+        }
+      }
+    },
+    "Drag a panel to move it, or select one and use the arrow keys." : {
+      "comment" : "Instructions in the bar shown while arranging the main window's panels",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehe einen Bereich, um ihn zu verschieben, oder wähle einen aus und nutze die Pfeiltasten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra un panel para moverlo, o selecciona uno y usa las flechas."
           }
         }
       }
@@ -3152,6 +3203,23 @@
         }
       }
     },
+    "Hairline" : {
+      "comment" : "View menu: the thinnest tally border, one pixel on any display, in the Tally Border Width submenu",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haarlinie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Línea fina"
+          }
+        }
+      }
+    },
     "Half" : {
       "comment" : "Layer placement size: half the program each way",
       "localizations" : {
@@ -3220,8 +3288,26 @@
         }
       }
     },
+    "Hide Layers Panel" : {
+      "comment" : "View menu item that hides the main window's Layers panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebenenbereich ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar panel de capas"
+          }
+        }
+      }
+    },
     "Hide Mixer" : {
       "comment" : "View menu item that hides the main window's mixer",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3237,8 +3323,26 @@
         }
       }
     },
+    "Hide Mixer Panel" : {
+      "comment" : "View menu item that hides the main window's Mixer panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mischpultbereich ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar panel del mezclador"
+          }
+        }
+      }
+    },
     "Hide Shot Bank" : {
       "comment" : "View menu item that hides the shot bank under the monitors",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3250,6 +3354,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ocultar banco de tomas"
+          }
+        }
+      }
+    },
+    "Hide Shots Panel" : {
+      "comment" : "View menu item that hides the main window's Shots panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungsbereich ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar panel de tomas"
           }
         }
       }
@@ -3284,6 +3405,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ocultar barra de estado"
+          }
+        }
+      }
+    },
+    "Hide Transition Panel" : {
+      "comment" : "View menu item that hides the main window's Transition panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übergangsbereich ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar panel de transición"
           }
         }
       }
@@ -4325,6 +4463,23 @@
         }
       }
     },
+    "Mixer Focus" : {
+      "comment" : "Panel Layout submenu item: the mixer on a full-width row of its own",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mischpult im Fokus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enfoque en el mezclador"
+          }
+        }
+      }
+    },
     "Monitor" : {
       "comment" : "Label of the master strip's monitor device picker",
       "localizations" : {
@@ -4376,8 +4531,25 @@
         }
       }
     },
+    "Monitors" : {
+      "comment" : "Title of the main window panel holding the preview and program monitors",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitore"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitores"
+          }
+        }
+      }
+    },
     "Move Down" : {
-      "comment" : "Button moving the selected layer toward the bottom of the stack\nSidebar preset context menu: move this preset later in the project order\nSidebar shot context menu: move this shot later in the preset's order",
+      "comment" : "Accessibility action moving a main window panel down a row in Arrange mode\nButton moving the selected layer toward the bottom of the stack\nSidebar preset context menu: move this preset later in the project order\nSidebar shot context menu: move this shot later in the preset's order",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4428,7 +4600,7 @@
       }
     },
     "Move Left" : {
-      "comment" : "Context menu: move this shot or preset earlier in the switcher order",
+      "comment" : "Accessibility action moving a main window panel left in Arrange mode\nContext menu: move this shot or preset earlier in the switcher order",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4445,7 +4617,7 @@
       }
     },
     "Move Right" : {
-      "comment" : "Context menu: move this shot or preset later in the switcher order",
+      "comment" : "Accessibility action moving a main window panel right in Arrange mode\nContext menu: move this shot or preset later in the switcher order",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4457,6 +4629,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mover a la derecha"
+          }
+        }
+      }
+    },
+    "Move to Own Row" : {
+      "comment" : "Accessibility action taking a main window panel out of a pair in Arrange mode",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In eigene Zeile verschieben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a su propia fila"
           }
         }
       }
@@ -4496,7 +4685,7 @@
       }
     },
     "Move Up" : {
-      "comment" : "Button moving the selected layer toward the top of the stack\nSidebar preset context menu: move this preset earlier in the project order\nSidebar shot context menu: move this shot earlier in the preset's order",
+      "comment" : "Accessibility action moving a main window panel up a row in Arrange mode\nButton moving the selected layer toward the top of the stack\nSidebar preset context menu: move this preset earlier in the project order\nSidebar shot context menu: move this shot earlier in the preset's order",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5822,6 +6011,23 @@
         }
       }
     },
+    "Panel Layout" : {
+      "comment" : "View menu submenu choosing how the main window's panels are arranged",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereichsanordnung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposición de paneles"
+          }
+        }
+      }
+    },
     "Paste Layer" : {
       "comment" : "Layer context menu item and undo action name: the copied layer is pasted into the shot",
       "localizations" : {
@@ -6910,6 +7116,23 @@
         }
       }
     },
+    "Reset to Standard" : {
+      "comment" : "Panel Layout submenu item that restores the Standard layout and shows every panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Standard zurücksetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer a Estándar"
+          }
+        }
+      }
+    },
     "Resize Layer" : {
       "comment" : "Undo action name: a layer's size changed",
       "localizations" : {
@@ -7726,6 +7949,23 @@
         }
       }
     },
+    "Show Layers Panel" : {
+      "comment" : "View menu item that shows the main window's Layers panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebenenbereich einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar panel de capas"
+          }
+        }
+      }
+    },
     "Show Log" : {
       "comment" : "Logging settings: button that opens the Log window",
       "localizations" : {
@@ -7745,6 +7985,7 @@
     },
     "Show Mixer" : {
       "comment" : "View menu item that shows the main window's mixer",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7756,6 +7997,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar mezclador"
+          }
+        }
+      }
+    },
+    "Show Mixer Panel" : {
+      "comment" : "View menu item that shows the main window's Mixer panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mischpultbereich einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar panel del mezclador"
           }
         }
       }
@@ -7796,6 +8054,7 @@
     },
     "Show Shot Bank" : {
       "comment" : "View menu item that shows the shot bank under the monitors",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7807,6 +8066,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar banco de tomas"
+          }
+        }
+      }
+    },
+    "Show Shots Panel" : {
+      "comment" : "View menu item that shows the main window's Shots panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungsbereich einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar panel de tomas"
           }
         }
       }
@@ -7862,6 +8138,23 @@
         }
       }
     },
+    "Show Transition Panel" : {
+      "comment" : "View menu item that shows the main window's Transition panel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übergangsbereich einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar panel de transición"
+          }
+        }
+      }
+    },
     "Shows or hides the bar reporting recording and streaming across the bottom of the window." : {
       "comment" : "Shortcuts settings: what the status bar shortcut does",
       "localizations" : {
@@ -7892,6 +8185,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muestra el registro mientras se escribe, con filtros y búsqueda."
+          }
+        }
+      }
+    },
+    "Side by Side" : {
+      "comment" : "Panel Layout submenu item: the short main window panels in pairs",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nebeneinander"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lado a lado"
           }
         }
       }
@@ -8049,6 +8359,23 @@
         }
       }
     },
+    "Stage a shot on preview to edit its layers." : {
+      "comment" : "Layer editor placeholder while no shot is staged or on program",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereite eine Einstellung auf Vorschau vor, um ihre Ebenen zu bearbeiten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara una toma en previsualización para editar sus capas."
+          }
+        }
+      }
+    },
     "Stage a shot on preview to take it." : {
       "comment" : "Hint beside the Take button while nothing is staged on preview",
       "localizations" : {
@@ -8152,6 +8479,23 @@
         }
       }
     },
+    "Standard" : {
+      "comment" : "Panel Layout submenu item: one main window panel per row",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estándar"
+          }
+        }
+      }
+    },
     "Start Over" : {
       "comment" : "Data settings: label of the remove-all row",
       "localizations" : {
@@ -8250,6 +8594,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estado"
+          }
+        }
+      }
+    },
+    "Stop Arranging Panels" : {
+      "comment" : "View menu item that ends Arrange mode",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anordnen der Bereiche beenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de organizar paneles"
           }
         }
       }

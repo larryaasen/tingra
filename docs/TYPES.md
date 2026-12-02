@@ -686,8 +686,21 @@ surface is:
 - `SidebarRow` — the pure row derivation behind the leading sidebar.
 - `SidebarSection` — the closed list of the sidebar's eleven sections.
 - `SidebarPreferences` — which sidebar sections are open, per Mac.
-- `WindowLayoutPreferences` — whether the inspector, shot bank, and mixer are shown, per Mac.
-- `ContentView` — the main window's detail column: monitors over controls.
+- `WindowLayoutPreferences` — whether the inspector is shown, and the panel layout, per Mac.
+- `ContentView` — the main window's detail column: rows of panels, as the panel layout gives them.
+- `PanelChrome` — a main window panel: titled header over its content.
+- `PanelLayout` — the main window's rows of panels and hidden set, with the move and repair rules.
+- `PanelRow` — one row of panels: one, or up to three side by side at their dividers.
+- `PanelRowFit` — how a row lays out at one column width: each panel's width, and whether the row stacks.
+- `MainWindowPanel` — a main window panel's identity: Monitors, Shots, Transition, Layers, Mixer.
+- `BuiltInPanelLayout` — the View menu's built-in layouts: Standard, Side by Side, Mixer Focus.
+- `PanelDropTarget` — where a moved panel lands: a row of its own, or beside another panel.
+- `PanelStep` — one keyboard or accessibility move of a panel in Arrange mode.
+- `PanelArrangement` — the shared panel layout and Arrange mode, persisted, with undo while arranging.
+- `PanelDrop` — what dropping a dragged panel at the pointer does, and the line showing it.
+- `PanelRowGeometry` — one drawn row's panels and their frames, for drop targeting.
+- `PanelColumn` — the main window's rows of panels, and Arrange mode's drag, keys, and actions.
+- `PanelArrangeBar` — the bar over the column in Arrange mode: instructions, Reset to Standard, Done.
 - `TransitionPanel` — the Cut, Take, transition, and duration controls.
 - `TakeTransitionKind` — the transition kinds the switcher's picker offers.
 - `SwitchingMode` — whether picking a shot stages it or takes it.
@@ -767,7 +780,7 @@ surface is:
 - `StatusBarView` — the status bar: recording, on-air, and format readings.
 - `StatusBarCommands` — the View-menu Show/Hide Status Bar item, ⌘/.
 - `SidebarVisibilityCommands` — the View-menu Show/Hide Sidebar item, ⌃⌘S.
-- `SurfaceVisibilityCommands` — the View-menu Show/Hide Shot Bank and Show/Hide Mixer items.
+- `PanelCommands` — the View-menu Arrange Panels item, Panel Layout submenu, and each panel's Show/Hide item.
 - `StatusBarItem` — the pure lamp and symbol reading behind the status bar.
 - `StreamHealth` — whether a live stream is delivered well, for the bar.
 - `KeepAwakePreferences` — whether a stream or recording keeps the Mac awake.

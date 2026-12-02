@@ -83,19 +83,31 @@ struct LayerTreeEditorView: View {
     /// than six, past which it scrolls.
     private static let listRows = 2...6
 
-    /// The editor body: hidden while no shot is followed (an empty pool, or a
-    /// held program snapshot with nothing staged — there is no layer tree to
-    /// edit).
+    /// The editor's panel (``PanelChrome``), titled Layers with the add and
+    /// remove controls beside the title, over the followed shot's header and
+    /// its layer list. While no shot is followed (an empty pool, or a held
+    /// program snapshot with nothing staged) there is no layer tree to edit,
+    /// so the panel keeps its place and says how to get one, rather than
+    /// vanishing and moving every panel under it.
     var body: some View {
-        if let edited = model.editedShot {
-            let shot = edited.shot
-            VStack(alignment: .leading, spacing: 6) {
-                shotHeader(for: edited)
-                header(for: shot)
-                layerList(for: shot)
+        PanelChrome(Text("Layers", comment: "Layer editor section title")) {
+            if model.editedShot != nil {
+                layerControls
             }
-            .frame(maxWidth: Self.maximumWidth, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        } content: {
+            if let edited = model.editedShot {
+                VStack(alignment: .leading, spacing: 6) {
+                    shotHeader(for: edited)
+                    layerList(for: edited.shot)
+                }
+                .frame(maxWidth: Self.maximumWidth, alignment: .leading)
+            } else {
+                Text(
+                    "Stage a shot on preview to edit its layers.",
+                    comment: "Layer editor placeholder while no shot is staged or on program"
+                )
+                .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -139,17 +151,12 @@ struct LayerTreeEditorView: View {
         }
     }
 
-    /// The header row: the "Layers" title with the add and remove controls.
-    /// The Move Up / Move Down chevrons that stood here went with
-    /// drag-to-reorder and the Layer menu; Remove stays as the one-click
-    /// affordance beside Add.
-    private func header(for shot: Shot) -> some View {
+    /// The add and remove controls beside the panel's Layers title. The
+    /// Move Up / Move Down chevrons that stood here went with drag-to-reorder
+    /// and the Layer menu; Remove stays as the one-click affordance beside
+    /// Add.
+    private var layerControls: some View {
         HStack(spacing: 8) {
-            Text("Layers", comment: "Layer editor section title")
-                .font(.caption.weight(.semibold))
-
-            Spacer()
-
             Menu {
                 ForEach(model.layerInputChoices) { choice in
                     Button(choice.name) {

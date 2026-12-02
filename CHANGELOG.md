@@ -10,6 +10,11 @@
 - app: The mixer lines up its channels, shows a dB scale by each meter, and puts Monitor in its heading.
 - app: You can now solo channels to hear them alone on the monitor, while the program mix stays unchanged.
 - app: You can now draw tally borders as a one pixel hairline from View > Tally Border Width > Hairline.
+- app: Each section of the main window is now its own titled panel, so the window reads as clean rectangles.
+- app: You can now pair panels side by side from View > Panel Layout, and hide or show any panel but Monitors.
+- app: You can now move panels in View > Arrange Panels by dragging them or with the arrow keys, with undo.
+- app: You can now resize two paired panels in Arrange mode, and a pair stacks when the window is too narrow.
+- app: A row of the main window can now hold three panels side by side when the window is wide enough.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.

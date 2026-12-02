@@ -69,14 +69,10 @@ struct TingraApp: App {
     /// left it. Shown on a fresh install.
     @State private var isInspectorPresented = WindowLayoutPreferences().isInspectorPresented
 
-    /// Whether the main window shows the shot bank (``SurfaceVisibilityCommands``),
-    /// restored at launch from ``WindowLayoutPreferences`` and written back on
-    /// change, like the inspector. Shown on a fresh install.
-    @State private var isShotBankVisible = WindowLayoutPreferences().isShotBankVisible
-
-    /// Whether the main window shows the mixer (``SurfaceVisibilityCommands``),
-    /// restored and written back like the shot bank. Shown on a fresh install.
-    @State private var isMixerVisible = WindowLayoutPreferences().isMixerVisible
+    /// How the main window's panels are arranged, and whether the window is
+    /// in Arrange mode (``PanelCommands``). Restored at launch and written
+    /// back on change, like the inspector. Standard on a fresh install.
+    @State private var panels = PanelArrangement()
 
     /// The delegate that holds quitting open until a recording in flight is
     /// finalized (see ``TingraAppDelegate``).
@@ -127,8 +123,7 @@ struct TingraApp: App {
                     model: model,
                     isInspectorPresented: $isInspectorPresented,
                     isCustomSizePresented: $isCustomSizePresented,
-                    isShotBankVisible: isShotBankVisible,
-                    isMixerVisible: isMixerVisible
+                    panels: panels
                 )
                 .frame(minWidth: 640, minHeight: 480)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -154,12 +149,6 @@ struct TingraApp: App {
             .onChange(of: isInspectorPresented) { _, isPresented in
                 WindowLayoutPreferences().setInspectorPresented(isPresented)
             }
-            .onChange(of: isShotBankVisible) { _, isVisible in
-                WindowLayoutPreferences().setShotBankVisible(isVisible)
-            }
-            .onChange(of: isMixerVisible) { _, isVisible in
-                WindowLayoutPreferences().setMixerVisible(isVisible)
-            }
             .task {
                 // The unit tests' host launches the app only so the test
                 // bundle can load; the engine stays down so a test run never
@@ -174,6 +163,7 @@ struct TingraApp: App {
                     await model.openProjectWhenReady(url)
                 }
                 await model.start(launch: appDelegate.safeModeLaunch)
+                reportDamagedPanelLayout()
                 plugInHost.start(model: model)
             }
             .environment(plugInHost)
@@ -191,8 +181,7 @@ struct TingraApp: App {
             LayerCommands(model: model)
             MultiviewCommands(model: model)
             TallyBorderCommands(model: model)
-            SurfaceVisibilityCommands(
-                model: model, isShotBankVisible: $isShotBankVisible, isMixerVisible: $isMixerVisible)
+            PanelCommands(model: model, panels: panels)
             StatusBarCommands(model: model, statusBar: statusBar)
             SettingsCommands(model: model)
             QuitCommands(model: model)
@@ -302,6 +291,25 @@ struct TingraApp: App {
         }
         .defaultSize(width: 640, height: 480)
         .commandsRemoved()
+    }
+
+    /// Reports a stored panel layout too damaged to read, which the window
+    /// replaced with Standard at launch (``WindowLayoutPreferences/panelLayout``).
+    /// Called once the engine is up, so the event reaches the log.
+    private func reportDamagedPanelLayout() {
+        do {
+            _ = try WindowLayoutPreferences().loadPanelLayout()
+        } catch {
+            model.eventBus.error(
+                "panelLayout.load",
+                domain: .platform,
+                params: [
+                    "error": .string(
+                        "The stored main window panel layout could not be read, so the Standard layout is shown; "
+                            + "the next change to the layout replaces it: \(error)")
+                ]
+            )
+        }
     }
 
     /// The main window's subtitle: the active preset's name labeled as a
@@ -635,7 +643,7 @@ struct SidebarVisibilityCommands: Commands {
 /// *one* item in it has an icon, and the neighbours on both sides have one
 /// (Hide Sidebar above, Enter Full Screen below). Merging it into Multiview's
 /// section instead was tried and is worse — that indents both. The section
-/// opens with Hide Shot Bank and Hide Mixer (``SurfaceVisibilityCommands``,
+/// opens with the Panel Layout submenu and the panels' Show/Hide items (``PanelCommands``,
 /// registered just before this and carrying the section's leading divider),
 /// the other parts of the main window shown or hidden here; this item
 /// closes it with the trailing divider.

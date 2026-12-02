@@ -9,9 +9,9 @@
 
 import Foundation
 
-/// Which of the main window's columns are shown: **machine-local
-/// preferences**, following ``SidebarPreferences`` exactly — today, the
-/// trailing inspector column (``TrailingSidebar``).
+/// Which of the main window's columns are shown, and how its panels are
+/// arranged (``PanelLayout``): **machine-local preferences**, following
+/// ``SidebarPreferences`` exactly.
 ///
 /// Persisted since 2026-11-07, reversing the inspector column's record
 /// (ARCHITECTURE.md, "The inspector column and the sidebar's casting
@@ -26,11 +26,18 @@ struct WindowLayoutPreferences {
     /// The defaults key the inspector column's visibility persists under.
     static let inspectorPresentedKey = "window.inspector.presented"
 
-    /// The defaults key the shot bank's visibility persists under.
-    static let shotBankVisibleKey = "window.shotBank.visible"
+    /// The defaults key the main window's panel layout persists under, as
+    /// JSON (``PanelLayout``).
+    static let panelLayoutKey = "window.panelLayout"
 
-    /// The defaults key the mixer's visibility persists under.
-    static let mixerVisibleKey = "window.mixer.visible"
+    /// The defaults key the shot bank's visibility was kept under before the
+    /// panel layout held it. Read once, into the layout's hidden set, and
+    /// removed when the layout is first written.
+    static let legacyShotBankVisibleKey = "window.shotBank.visible"
+
+    /// The defaults key the mixer's visibility was kept under before the
+    /// panel layout held it, retired like ``legacyShotBankVisibleKey``.
+    static let legacyMixerVisibleKey = "window.mixer.visible"
 
     /// The defaults database the values live in (injectable, so tests run
     /// against their own suite rather than the user's).
@@ -62,31 +69,52 @@ struct WindowLayoutPreferences {
         defaults.set(isPresented, forKey: Self.inspectorPresentedKey)
     }
 
-    /// Whether the main window shows the shot bank and its Shots heading.
-    /// Nothing stored reads **shown**, the inspector's rule.
-    var isShotBankVisible: Bool {
-        guard defaults.object(forKey: Self.shotBankVisibleKey) != nil else { return true }
-        return defaults.bool(forKey: Self.shotBankVisibleKey)
-    }
-
-    /// Records whether the main window shows the shot bank.
+    /// The main window's panel layout as stored.
     ///
-    /// - Parameter isVisible: Whether the shot bank is shown.
-    func setShotBankVisible(_ isVisible: Bool) {
-        defaults.set(isVisible, forKey: Self.shotBankVisibleKey)
-    }
-
-    /// Whether the main window shows the mixer. Nothing stored reads
-    /// **shown**, the inspector's rule.
-    var isMixerVisible: Bool {
-        guard defaults.object(forKey: Self.mixerVisibleKey) != nil else { return true }
-        return defaults.bool(forKey: Self.mixerVisibleKey)
-    }
-
-    /// Records whether the main window shows the mixer.
+    /// Nothing stored reads **Standard**, with the shot bank and the mixer
+    /// hidden when the visibility keys this layout replaced say so, so an
+    /// operator who hid either keeps it hidden. A stored layout is repaired
+    /// (``PanelLayout/repaired()``) before it is returned, so one written by
+    /// another build still opens.
     ///
-    /// - Parameter isVisible: Whether the mixer is shown.
-    func setMixerVisible(_ isVisible: Bool) {
-        defaults.set(isVisible, forKey: Self.mixerVisibleKey)
+    /// - Returns: The layout to show.
+    /// - Throws: `DecodingError` when the stored value is damaged.
+    func loadPanelLayout() throws -> PanelLayout {
+        guard let data = defaults.data(forKey: Self.panelLayoutKey) else {
+            var layout = PanelLayout.standard
+            if defaults.object(forKey: Self.legacyShotBankVisibleKey) != nil,
+                !defaults.bool(forKey: Self.legacyShotBankVisibleKey)
+            {
+                layout.setHidden(.shots, true)
+            }
+            if defaults.object(forKey: Self.legacyMixerVisibleKey) != nil,
+                !defaults.bool(forKey: Self.legacyMixerVisibleKey)
+            {
+                layout.setHidden(.mixer, true)
+            }
+            return layout
+        }
+        return try JSONDecoder().decode(PanelLayout.self, from: data).repaired()
+    }
+
+    /// The main window's panel layout, or **Standard** when the stored value
+    /// is damaged. The app reports the damage itself, from
+    /// ``loadPanelLayout()``, once its event bus is up.
+    var panelLayout: PanelLayout {
+        (try? loadPanelLayout()) ?? .standard
+    }
+
+    /// Records the main window's panel layout, retiring the visibility keys
+    /// it replaced.
+    ///
+    /// - Parameter layout: The layout to keep.
+    func setPanelLayout(_ layout: PanelLayout) {
+        // A layout is panel names and numbers, which JSON always encodes;
+        // the guard keeps a write that somehow cannot be encoded from
+        // replacing the stored layout with nothing.
+        guard let data = try? JSONEncoder().encode(layout) else { return }
+        defaults.set(data, forKey: Self.panelLayoutKey)
+        defaults.removeObject(forKey: Self.legacyShotBankVisibleKey)
+        defaults.removeObject(forKey: Self.legacyMixerVisibleKey)
     }
 }

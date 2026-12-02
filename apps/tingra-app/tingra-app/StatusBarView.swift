@@ -64,16 +64,18 @@ struct StatusBarView: View {
     static let occupiedHeight: CGFloat = height + 1
 
     /// The inset before the first reading, matching the padding around the
-    /// production surfaces (``ContentView/columnPadding``) so the readings line
-    /// up with the panel headings above them rather than sitting a few points
-    /// off from everything else in the column.
+    /// panels (``ContentView/columnPadding``) plus a panel's own inset
+    /// (``PanelChrome/contentInset``), so the readings line up with the panel
+    /// titles above them rather than sitting a few points off from everything
+    /// else in the column.
     ///
     /// It is what the bar looks like with the **sidebar collapsed** that
     /// settles the value: the detail column then starts at the window's own
     /// edge, and a bar hugging that edge reads as text that fell off the
     /// layout. With the sidebar open the inset is measured from the split
     /// view's divider instead, which is the same relationship the content has.
-    private static let horizontalPadding = ContentView.columnPadding
+    private static let horizontalPadding =
+        ContentView.columnPadding + PanelChrome<EmptyView, EmptyView>.contentInset
 
     /// The bar, or nothing when it is turned off.
     ///
