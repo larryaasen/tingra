@@ -7,6 +7,7 @@
 //  SPDX-License-Identifier: MIT
 //
 
+import CoreGraphics
 import Foundation
 
 /// The window a window input captures, as it can be remembered: the
@@ -135,6 +136,34 @@ enum WindowMatching {
         }
         let onScreen = owned.filter(\.isOnScreen)
         return onScreen.count == 1 ? onScreen.first : nil
+    }
+
+    /// The window layers a capturable window may sit at: the normal level
+    /// through the utility-window level. That takes in the windows an
+    /// application floats above its others: a browser's picture-in-picture
+    /// video at the floating level, and the system's Picture in Picture
+    /// agent's at the utility level (both measured). It leaves out the Dock,
+    /// Notification Center, the menu bar, status items, and menus, which all
+    /// sit higher.
+    static let capturableLayers = 0...Int(CGWindowLevelForKey(.utilityWindow))
+
+    /// The title a window is listed under, or nil when it is not a window an
+    /// operator picks: one outside ``capturableLayers``, one with no owning
+    /// application's bundle identifier or no title to find it again by
+    /// (``resolve(_:lastWindowID:among:)`` matches on both after a
+    /// relaunch), or one with no area.
+    ///
+    /// - Parameters:
+    ///   - layer: The window's layer (its window level).
+    ///   - title: The window's title, nil when macOS reports none.
+    ///   - bundleIdentifier: The owning application's bundle identifier.
+    ///   - frame: The window's frame in points.
+    /// - Returns: The title to list the window under, or nil to leave it out.
+    static func listedTitle(layer: Int, title: String?, bundleIdentifier: String, frame: CGRect) -> String? {
+        guard capturableLayers.contains(layer), !bundleIdentifier.isEmpty, let title, !title.isEmpty,
+            frame.width >= 1, frame.height >= 1
+        else { return nil }
+        return title
     }
 
     /// The windows the picker offers: those on screen, by application and

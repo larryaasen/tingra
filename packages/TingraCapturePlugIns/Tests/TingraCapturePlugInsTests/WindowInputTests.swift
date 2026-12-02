@@ -141,6 +141,98 @@ struct WindowMatchingTests {
     }
 }
 
+/// A window frame with room to capture.
+private let videoFrame = CGRect(x: 434, y: 127, width: 898, height: 505)
+
+@Suite("Window listing")
+struct WindowListingTests {
+    @Test("a normal window is listed under its title")
+    func listsANormalWindow() {
+        let title = WindowMatching.listedTitle(
+            layer: 0, title: "Launch Deck", bundleIdentifier: "com.apple.Keynote", frame: videoFrame)
+        #expect(title == "Launch Deck")
+    }
+
+    @Test("a browser's picture-in-picture window at the floating level is listed")
+    func listsAFloatingPictureInPicture() {
+        let floating = Int(CGWindowLevelForKey(.floatingWindow))
+        let title = WindowMatching.listedTitle(
+            layer: floating, title: "Picture in Picture", bundleIdentifier: "com.example.browser", frame: videoFrame)
+        #expect(title == "Picture in Picture")
+    }
+
+    @Test("the system's picture-in-picture window at the utility level is listed")
+    func listsTheSystemPictureInPicture() {
+        let utility = Int(CGWindowLevelForKey(.utilityWindow))
+        let title = WindowMatching.listedTitle(
+            layer: utility, title: "Picture in Picture", bundleIdentifier: "com.apple.PIPAgent", frame: videoFrame)
+        #expect(title == "Picture in Picture")
+    }
+
+    @Test("a picture-in-picture window is found again by its title after a relaunch")
+    func resolvesAPictureInPictureByTitle() {
+        let target = WindowTarget(
+            bundleIdentifier: "com.example.browser", applicationName: "Browser", title: "Picture in Picture")
+        let windows = [
+            window(3, bundle: "com.example.browser", application: "Browser", title: "Video Page"),
+            window(8, bundle: "com.example.browser", application: "Browser", title: "Picture in Picture"),
+        ]
+        #expect(WindowMatching.resolve(target, lastWindowID: nil, among: windows)?.id == 8)
+    }
+
+    @Test("an untitled window is left out, at any level", arguments: [nil, ""] as [String?])
+    func leavesOutAnUntitledWindow(title: String?) {
+        for layer in [0, Int(CGWindowLevelForKey(.floatingWindow))] {
+            #expect(
+                WindowMatching.listedTitle(
+                    layer: layer, title: title, bundleIdentifier: "com.example.browser", frame: videoFrame) == nil)
+        }
+    }
+
+    @Test(
+        "system overlays above the utility level stay out",
+        arguments: [
+            CGWindowLevelKey.dockWindow, .mainMenuWindow, .statusWindow, .popUpMenuWindow, .overlayWindow,
+            .screenSaverWindow, .assistiveTechHighWindow,
+        ]
+    )
+    func leavesOutSystemOverlays(level: CGWindowLevelKey) {
+        let title = WindowMatching.listedTitle(
+            layer: Int(CGWindowLevelForKey(level)), title: "Overlay", bundleIdentifier: "com.apple.dock",
+            frame: videoFrame)
+        #expect(title == nil)
+    }
+
+    @Test("a window just above the utility level or below the normal level stays out")
+    func leavesOutTheLayersAroundTheRange() {
+        let above = Int(CGWindowLevelForKey(.utilityWindow)) + 1
+        #expect(
+            WindowMatching.listedTitle(
+                layer: above, title: "Dock", bundleIdentifier: "com.apple.dock", frame: videoFrame)
+                == nil)
+        #expect(
+            WindowMatching.listedTitle(
+                layer: -1, title: "Desktop", bundleIdentifier: "com.apple.finder", frame: videoFrame)
+                == nil)
+    }
+
+    @Test("a window with no owning bundle identifier, such as the menu bar, stays out")
+    func leavesOutAWindowWithoutABundle() {
+        #expect(WindowMatching.listedTitle(layer: 0, title: "Menubar", bundleIdentifier: "", frame: videoFrame) == nil)
+    }
+
+    @Test("a window with no area stays out")
+    func leavesOutAWindowWithoutArea() {
+        let empty = CGRect(x: 0, y: 0, width: 0, height: 0)
+        let sliver = CGRect(x: 0, y: 0, width: 1280, height: 0.5)
+        for frame in [empty, sliver] {
+            #expect(
+                WindowMatching.listedTitle(layer: 0, title: "Panel", bundleIdentifier: "com.example.app", frame: frame)
+                    == nil)
+        }
+    }
+}
+
 @Suite("Window pixel size")
 struct WindowPixelSizeTests {
     @Test("a window's pixels are its points at the display's scale")

@@ -435,10 +435,13 @@ final class WindowInput: Input, Sendable {
 
     /// Every capturable window open now, on screen or not.
     ///
-    /// Left out: desktop elements, anything above the normal window layer
-    /// (menus, the Dock, overlays), windows with no title or no owning
-    /// application to remember them by, and this process's own windows — a
-    /// window of Tingra showing itself is a hall of mirrors.
+    /// Left out: desktop elements, anything above the utility-window level
+    /// (menus, the Dock, the menu bar, overlays), windows with no title or no
+    /// owning application to remember them by
+    /// (``WindowMatching/listedTitle(layer:title:bundleIdentifier:frame:)``),
+    /// and this process's own windows — a window of Tingra showing itself is
+    /// a hall of mirrors. A window floating above the normal ones, such as a
+    /// picture-in-picture video, is listed.
     ///
     /// - Returns: The windows.
     /// - Throws: A ``WindowListingError``.
@@ -453,9 +456,13 @@ final class WindowInput: Input, Sendable {
         }
         let ownProcess = ProcessInfo.processInfo.processIdentifier
         return content.windows.compactMap { window in
-            guard window.windowLayer == 0, let application = window.owningApplication,
-                application.processID != ownProcess, !application.bundleIdentifier.isEmpty,
-                let title = window.title, !title.isEmpty, window.frame.width >= 1, window.frame.height >= 1
+            guard let application = window.owningApplication, application.processID != ownProcess,
+                let title = WindowMatching.listedTitle(
+                    layer: window.windowLayer,
+                    title: window.title,
+                    bundleIdentifier: application.bundleIdentifier,
+                    frame: window.frame
+                )
             else { return nil }
             let record = CaptureWindow(
                 id: window.windowID,

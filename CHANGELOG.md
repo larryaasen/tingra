@@ -15,6 +15,7 @@
 - app: You can now move panels in View > Arrange Panels by dragging them or with the arrow keys, with undo.
 - app: You can now resize two paired panels in Arrange mode, and a pair stacks when the window is too narrow.
 - app: A row of the main window can now hold three panels side by side when the window is wide enough.
+- app: You can now add a video popped out of a browser into picture in picture from Add Window.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.
