@@ -20,6 +20,8 @@ Tingra stacks in three layers. Tingra.app sits on the Tingra platform, the engin
 
 ![Tingra's three layers: Tingra.app on top, the Tingra platform packages in the middle, and macOS frameworks at the bottom, in six aligned columns: inputs, switching, mixer, on air, project, and extending.](images/tingra-layers.png)
 
+The image is drawn from [tingra-layers.html](images/tingra-layers.html); change the page, then render the image again.
+
 ## Pipeline overview
 
 ```
