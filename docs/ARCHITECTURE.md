@@ -16,7 +16,7 @@ Tingra uses Apple Pro app and broadcast terminology. GLOSSARY.md is the canonica
 
 ## Layers at a glance
 
-Tingra stacks in three layers. Tingra.app sits on the Tingra platform, the engine packages in `packages/`, and the platform sits on macOS. Each column follows one job down through all three layers, so a feature in the app lines up with the packages and frameworks that carry it. The app reaches the engine only through the host's protocols and services, and only a plug-in imports the Apple framework behind its seam. `tingra-cli` and the MCP daemon sit where the app sits, with no UI.
+Tingra stacks in three layers. Tingra.app sits on the Tingra platform, the engine packages in `packages/`, and the platform sits on macOS. Each column follows one job down through all three layers, so a feature in the app lines up with the packages and frameworks that carry it. The app reaches the engine only through the host's protocols and services. Plug-ins keep the Apple frameworks they use behind protocols such as `Input` and `StreamingService`, while the host-side engines in `TingraComposition` and `TingraAudio` use Core Image, Metal, and AVFoundation directly. `tingra-cli` and the MCP daemon sit where the app sits, with no UI.
 
 ![Tingra's three layers: Tingra.app on top, the Tingra platform packages in the middle, and macOS frameworks at the bottom, in six aligned columns: inputs, switching, mixer, on air, project, and extending.](images/tingra-layers.png)
 
