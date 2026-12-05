@@ -28,7 +28,7 @@
 - repo: CI now builds and tests TingraJSONRPC and TingraAppPlugInKit, which its package list had left out.
 - engine: Bounded every input's frame and audio streams, so a stalled consumer cannot grow memory.
 - engine: Registered the display reconfiguration callback on the main actor, like the workspace observers.
-- repo: Added a layer diagram to ARCHITECTURE.md, as a PNG and the HTML page it is drawn from.
+- repo: Added a layer diagram to the README and ARCHITECTURE.md, with the HTML page it is drawn from.
 - repo: Added Tingra.app's release, a notarized disk image and tingra cask, cut with the CLI by release.sh.
 - engine: Added solo and a monitor feed of its own to AudioMixer, so solo never reaches the program.
 
