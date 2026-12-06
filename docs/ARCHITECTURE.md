@@ -14,6 +14,14 @@ Tingra is a native macOS live streaming and production application, written enti
 
 Tingra uses Apple Pro app and broadcast terminology. GLOSSARY.md is the canonical reference for every term. The ones this document leans on hardest: **input** (anything producing frames, including **generators** that synthesize them), the **project > preset > shot > layers** hierarchy, **program** (what viewers see and hear), **compression** and **output** (the delivery components), **destination** (a streaming target), and **plug-in** / **host** / **registry** (the extensibility model; always spelled "plug-in"). Tingra does not say source, scene, egress, ingest, or encoder; see the glossary for the full list and the protocol boundary exception.
 
+## Layers at a glance
+
+Tingra stacks in three layers. Tingra.app sits on the Tingra platform, the engine packages in `packages/`, and the platform sits on macOS. Each column follows one job down through all three layers, so a feature in the app lines up with the packages and frameworks that carry it. The app reaches the engine only through the host's protocols and services. Plug-ins keep the Apple frameworks they use behind protocols such as `Input` and `StreamingService`, while the host-side engines in `TingraComposition` and `TingraAudio` use Core Image, Metal, and AVFoundation directly. `tingra-cli` and the MCP daemon sit where the app sits, with no UI.
+
+![Tingra's three layers: Tingra.app on top, the Tingra platform packages in the middle, and macOS frameworks at the bottom, in six aligned columns: inputs, switching, mixer, on air, project, and extending.](images/tingra-layers.png)
+
+The image is drawn from [tingra-layers.html](images/tingra-layers.html); change the page, then render the image again.
+
 ## Pipeline overview
 
 ```

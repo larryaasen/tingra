@@ -18,6 +18,8 @@ costly CPU round-trips. Tingra's real differentiation is combining a
 genuinely native Swift/SwiftUI codebase with being fully open source, a
 combination nothing else currently offers.
 
+[![Tingra's three layers: Tingra.app on top, the Tingra platform packages in the middle, and macOS frameworks at the bottom.](docs/images/tingra-layers.png)](docs/ARCHITECTURE.md#layers-at-a-glance)
+
 Tingra offers the essentials creators expect: presets and shots, layered
 inputs, audio mixing, real-time preview, recording, and streaming to any RTMP
 or SRT destination, including YouTube, Twitch, and custom servers. The
