@@ -274,7 +274,11 @@ are the checks still open from those, pointing at their records there.
   - [ ] **NDI as an external plug-in bundle**, outside this repo, importing
     the closed-source SDK: an NDI input and an NDI output. Waits on the
     loader; NDI's own virtual input is the stopgap the capture plug-in
-    already sees as a camera.
+    already sees as a camera. *Designed 2026-12-07 as Decisions 58–66
+    (PLUGINS.md, "NDI, the first out-of-repo plug-in: the design"),
+    awaiting approval; the spike comes first, and nothing is built.*
+    - [ ] Larry: read the License Agreement in the NDI SDK download before
+      the plug-in's repo is made, to settle whether it can be public.
   - [ ] **Plug-ins Phase 5, the plug-in gallery** (PLUGINS.md, "Phase 5 —
     the plug-in gallery"): a Plug-in Gallery window listing free plug-ins,
     modelled on VS Code's Extensions view over a signed static index in a
