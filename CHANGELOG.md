@@ -31,6 +31,7 @@
 - repo: Added a layer diagram to the README and ARCHITECTURE.md, with the HTML page it is drawn from.
 - repo: Added Tingra.app's release, a notarized disk image and tingra cask, cut with the CLI by release.sh.
 - engine: Added solo and a monitor feed of its own to AudioMixer, so solo never reaches the program.
+- repo: Documented the NDI plug-in design, PLUGINS.md Decisions 58 to 66.
 
 # 0.2.1 11/25/2026
 
