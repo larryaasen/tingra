@@ -46,7 +46,7 @@ The package names are final (ARCHITECTURE.md, "Repository structure"). The CLI's
 - **Nothing personal in a tracked file.** This repository is public: never commit an app secret, a stream key, a certificate, or an Apple Developer Team ID. The signing setup that keeps them out is in [apps/AGENTS.md](apps/AGENTS.md), "Signing".
 
 ## Code Quality
-- Follow SwiftLint standards. Never force unwrap (`!`) or force `try` (`try!`); use optional chaining or `guard` instead, and reserve both for the genuinely unrecoverable.
+- Never force unwrap (`!`) or force `try` (`try!`); use optional chaining or `guard` instead, and reserve both for the genuinely unrecoverable.
 - Format Swift code with swift-format; the configuration lives in the root `.swift-format` (4-space indent, 120 columns) — run `scripts/format-swift.sh`.
 - Prefer value types (structs, enums) over reference types (classes) where appropriate — reach for classes where reference semantics are required (e.g., a stateful capture session implementing `Input`).
 - Use `guard` statements for early returns instead of nested if statements.

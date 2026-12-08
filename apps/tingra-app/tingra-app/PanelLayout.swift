@@ -54,46 +54,70 @@ enum MainWindowPanel: String, CaseIterable, Codable, Sendable {
 }
 
 /// One row of the main window's column: one panel at full width, or two or
-/// three side by side (ARCHITECTURE.md, "Main window panels").
+/// three **stacks** side by side (ARCHITECTURE.md, "Main window panels").
 ///
-/// Where the panels meet is kept as **dividers**: each one's position across
-/// the row, as a share of the width left after the gaps, leading first. A
-/// pair has one, a row of three has two. Every panel keeps at least half an
-/// even share (``minimumShare(forPanelCount:)``), which for a pair is the
-/// 25–75 % range a split view allows.
+/// A stack is one panel, or several one above the next at the stack's width,
+/// so short panels can sit together beside a tall one: Shots over Layers
+/// beside the Mixer. Where the stacks meet is kept as **dividers**: each
+/// one's position across the row, as a share of the width left after the
+/// gaps, leading first. A pair has one, a row of three has two. Every stack
+/// keeps at least half an even share (``minimumShare(forStackCount:)``),
+/// which for a pair is the 25–75 % range a split view allows.
 struct PanelRow: Codable, Equatable, Sendable {
-    /// The most panels a row holds. Three fit side by side only in a wide
-    /// window; a row whose panels' minimum widths do not fit stacks instead
-    /// (``fit(inColumnWidth:spacing:)``).
-    static let maximumPanels = 3
+    /// The most stacks a row holds. Three fit side by side only in a wide
+    /// window; a row whose stacks' minimum widths do not fit stacks whole
+    /// instead (``fit(inColumnWidth:spacing:)``).
+    static let maximumStacks = 3
 
-    /// The row's panels, leading first.
-    private(set) var panels: [MainWindowPanel]
+    /// The row's stacks, leading first, each one's panels top first. Never
+    /// holds an empty stack.
+    private(set) var stacks: [[MainWindowPanel]]
 
-    /// Where the panels meet, as shares of the row's width, leading first:
-    /// always one fewer than the panels, ascending, and leaving every panel
+    /// Where the stacks meet, as shares of the row's width, leading first:
+    /// always one fewer than the stacks, ascending, and leaving every stack
     /// its minimum share.
     private(set) var dividers: [Double]
 
-    /// The keys a stored row is written under. `leadingFraction` is the
-    /// first divider, the only one a row had when a row held two panels;
-    /// `dividers`, all of them, is optional, so a row stored then still
-    /// opens.
+    /// The row's panels, leading stack first and each stack top first.
+    var panels: [MainWindowPanel] {
+        stacks.flatMap { $0 }
+    }
+
+    /// The keys a stored row is written under. `panels` lists every panel
+    /// and `stacks` groups them, written only when a stack holds more than
+    /// one panel, so a row without one is stored as before and a build that
+    /// knows no stacks reads a stacked row as panels side by side.
+    /// `leadingFraction` is the first divider, the only one a row had when a
+    /// row held two panels; `dividers`, all of them, is optional, so a row
+    /// stored then still opens.
     private enum CodingKeys: String, CodingKey {
         case panels
+        case stacks
         case leadingFraction
         case dividers
     }
 
-    /// Creates a row.
+    /// Creates a row of panels side by side, each a stack of its own.
     ///
     /// - Parameters:
     ///   - panels: The row's panels, leading first.
     ///   - dividers: Where they meet; `nil`, or a list of the wrong length,
     ///     gives an even split. Positions are kept within the minimum shares.
     init(_ panels: [MainWindowPanel], dividers: [Double]? = nil) {
-        self.panels = panels
-        self.dividers = Self.normalized(dividers, panelCount: panels.count)
+        self.init(stacks: panels.map { [$0] }, dividers: dividers)
+    }
+
+    /// Creates a row of stacks.
+    ///
+    /// - Parameters:
+    ///   - stacks: The row's stacks, leading first, each one's panels top
+    ///     first. Empty stacks are left out.
+    ///   - dividers: Where the stacks meet; `nil`, or a list of the wrong
+    ///     length, gives an even split. Positions are kept within the
+    ///     minimum shares.
+    init(stacks: [[MainWindowPanel]], dividers: [Double]? = nil) {
+        self.stacks = stacks.filter { !$0.isEmpty }
+        self.dividers = Self.normalized(dividers, stackCount: self.stacks.count)
     }
 
     /// Decodes a stored row, dropping any panel name this build does not
@@ -106,53 +130,69 @@ struct PanelRow: Codable, Equatable, Sendable {
         let names = try container.decode([String].self, forKey: .panels)
         let leadingFraction = try container.decode(Double.self, forKey: .leadingFraction)
         let stored = try container.decodeIfPresent([Double].self, forKey: .dividers) ?? [leadingFraction]
-        self.init(names.compactMap(MainWindowPanel.init(rawValue:)), dividers: stored)
+        guard let stackNames = try container.decodeIfPresent([[String]].self, forKey: .stacks) else {
+            self.init(names.compactMap(MainWindowPanel.init(rawValue:)), dividers: stored)
+            return
+        }
+        self.init(stacks: stackNames.map { $0.compactMap(MainWindowPanel.init(rawValue:)) }, dividers: stored)
     }
 
     /// Encodes the row with its first divider under `leadingFraction` as
-    /// well, so a build that knows only that key still reads a pair.
+    /// well, so a build that knows only that key still reads a pair, and its
+    /// stacks only when one holds more than one panel.
     ///
     /// - Parameter encoder: The encoder to write to.
     /// - Throws: `EncodingError` when the encoder refuses a value.
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(panels.map(\.rawValue), forKey: .panels)
+        if stacks.contains(where: { $0.count > 1 }) {
+            try container.encode(stacks.map { $0.map(\.rawValue) }, forKey: .stacks)
+        }
         try container.encode(dividers.first ?? 0.5, forKey: .leadingFraction)
         try container.encode(dividers, forKey: .dividers)
     }
 
-    /// The smallest share of the row a panel may have: half of an even
-    /// share, so a pair splits within 25–75 % and no panel of three is under
+    /// The narrowest a stack may be drawn: its widest panel's minimum.
+    ///
+    /// - Parameter stack: The stack's panels.
+    /// - Returns: The stack's minimum width.
+    static func minimumWidth(of stack: [MainWindowPanel]) -> CGFloat {
+        stack.map(\.minimumWidth).max() ?? 0
+    }
+
+    /// The smallest share of the row a stack may have: half of an even
+    /// share, so a pair splits within 25–75 % and no stack of three is under
     /// a sixth.
     ///
-    /// - Parameter count: The number of panels in the row.
+    /// - Parameter count: The number of stacks in the row.
     /// - Returns: The minimum share.
-    static func minimumShare(forPanelCount count: Int) -> Double {
+    static func minimumShare(forStackCount count: Int) -> Double {
         count > 0 ? 1 / Double(count * 2) : 1
     }
 
     /// The dividers of an even split.
     ///
-    /// - Parameter count: The number of panels in the row.
-    /// - Returns: One divider fewer than the panels, evenly spaced.
-    static func evenDividers(forPanelCount count: Int) -> [Double] {
+    /// - Parameter count: The number of stacks in the row.
+    /// - Returns: One divider fewer than the stacks, evenly spaced.
+    static func evenDividers(forStackCount count: Int) -> [Double] {
         guard count > 1 else { return [] }
         return (1..<count).map { Double($0) / Double(count) }
     }
 
     /// Dividers made valid for a row: even when missing or the wrong length,
-    /// otherwise each moved as little as needed to leave every panel its
+    /// otherwise each moved as little as needed to leave every stack its
     /// minimum share.
     ///
     /// - Parameters:
     ///   - dividers: The dividers asked for.
-    ///   - count: The number of panels in the row.
+    ///   - count: The number of stacks in the row.
     /// - Returns: Valid dividers.
-    private static func normalized(_ dividers: [Double]?, panelCount count: Int) -> [Double] {
+    private static func normalized(_ dividers: [Double]?, stackCount count: Int) -> [Double] {
         guard let dividers, dividers.count == count - 1, dividers.allSatisfy(\.isFinite) else {
-            return evenDividers(forPanelCount: count)
+            return evenDividers(forStackCount: count)
         }
-        let share = minimumShare(forPanelCount: count)
+        let share = minimumShare(forStackCount: count)
         var result: [Double] = []
         for (index, divider) in dividers.enumerated() {
             let lower = (result.last ?? 0) + share
@@ -162,7 +202,7 @@ struct PanelRow: Codable, Equatable, Sendable {
         return result
     }
 
-    /// Moves one divider, keeping it where every panel keeps its minimum
+    /// Moves one divider, keeping it where every stack keeps its minimum
     /// share. An index out of range is ignored.
     ///
     /// - Parameters:
@@ -175,25 +215,60 @@ struct PanelRow: Codable, Equatable, Sendable {
 
     /// Splits the row evenly.
     mutating func evenOut() {
-        dividers = Self.evenDividers(forPanelCount: panels.count)
+        dividers = Self.evenDividers(forStackCount: stacks.count)
     }
 
-    /// Puts a panel into the row, which splits it evenly again.
+    /// The index of the stack holding the panel.
+    ///
+    /// - Parameter panel: The panel.
+    /// - Returns: The stack's index, or `nil` when the row does not hold it.
+    func stackIndex(of panel: MainWindowPanel) -> Int? {
+        stacks.firstIndex { $0.contains(panel) }
+    }
+
+    /// Puts a panel into the row as a stack of its own, which splits the
+    /// row evenly again.
     ///
     /// - Parameters:
     ///   - panel: The panel.
-    ///   - index: Its place, leading first.
-    mutating func insert(_ panel: MainWindowPanel, at index: Int) {
-        panels.insert(panel, at: index)
+    ///   - index: The new stack's place, leading first.
+    mutating func insertStack(_ panel: MainWindowPanel, at index: Int) {
+        stacks.insert([panel], at: index)
         evenOut()
     }
 
-    /// Takes a panel out of the row, which splits the rest evenly again.
+    /// Puts a panel into one of the row's stacks. The stacks keep their
+    /// widths, since the row has as many as before.
+    ///
+    /// - Parameters:
+    ///   - panel: The panel.
+    ///   - stack: The stack's index.
+    ///   - place: The panel's place in the stack, top first.
+    mutating func insert(_ panel: MainWindowPanel, intoStack stack: Int, at place: Int) {
+        guard stacks.indices.contains(stack) else { return }
+        stacks[stack].insert(panel, at: min(max(place, 0), stacks[stack].count))
+    }
+
+    /// Takes a panel out of the row. A stack it empties is removed, which
+    /// splits the rest evenly again; a stack that keeps other panels keeps
+    /// its width.
     ///
     /// - Parameter panel: The panel.
     mutating func remove(_ panel: MainWindowPanel) {
-        panels.removeAll { $0 == panel }
+        guard let index = stackIndex(of: panel) else { return }
+        stacks[index].removeAll { $0 == panel }
+        guard stacks[index].isEmpty else { return }
+        stacks.remove(at: index)
         evenOut()
+    }
+
+    /// The row in its one stored form: a row whose only stack holds several
+    /// panels draws exactly as those panels in rows of their own, so it
+    /// becomes those rows, and an empty row becomes none. Any other row is
+    /// returned as it is.
+    var canonicalRows: [PanelRow] {
+        guard stacks.count == 1 else { return stacks.isEmpty ? [] : [self] }
+        return stacks[0].map { PanelRow([$0]) }
     }
 
     /// Where one divider may sit by the minimum shares alone: between its
@@ -202,14 +277,14 @@ struct PanelRow: Codable, Equatable, Sendable {
     /// - Parameter index: The divider, leading first.
     /// - Returns: Its allowed positions.
     func dividerRange(at index: Int) -> ClosedRange<Double> {
-        let share = Self.minimumShare(forPanelCount: panels.count)
+        let share = Self.minimumShare(forStackCount: stacks.count)
         let lower = (index > 0 ? dividers[index - 1] : 0) + share
         let upper = (index < dividers.count - 1 ? dividers[index + 1] : 1) - share
         return lower...max(lower, upper)
     }
 
     /// Where one divider may sit in a row of the given width: within the
-    /// minimum shares (``dividerRange(at:)``), and where the panels on both
+    /// minimum shares (``dividerRange(at:)``), and where the stacks on both
     /// sides keep their minimum widths. The split's handle is held to this,
     /// so it never moves past where the panels can follow it.
     ///
@@ -219,39 +294,39 @@ struct PanelRow: Codable, Equatable, Sendable {
     /// - Returns: Its allowed positions, as shares of the row.
     func dividerRange(at index: Int, availableWidth available: CGFloat) -> ClosedRange<Double> {
         let byShare = dividerRange(at: index)
-        guard available > 0, panels.indices.contains(index + 1) else { return byShare }
+        guard available > 0, stacks.indices.contains(index + 1) else { return byShare }
         let previous = index > 0 ? dividers[index - 1] : 0
         let next = index < dividers.count - 1 ? dividers[index + 1] : 1
-        let lower = max(byShare.lowerBound, previous + Double(panels[index].minimumWidth / available))
-        let upper = min(byShare.upperBound, next - Double(panels[index + 1].minimumWidth / available))
+        let lower = max(byShare.lowerBound, previous + Double(Self.minimumWidth(of: stacks[index]) / available))
+        let upper = min(byShare.upperBound, next - Double(Self.minimumWidth(of: stacks[index + 1]) / available))
         return lower <= upper ? lower...upper : byShare
     }
 
     /// How the row is laid out in a column of the given width.
     ///
-    /// A single panel takes the whole column. Two or three split the column
+    /// A single stack takes the whole column. Two or three split the column
     /// less the gaps between them at their dividers, each divider moved as
-    /// little as needed to give every panel its minimum width
-    /// (``MainWindowPanel/minimumWidth``). When the column cannot hold all
-    /// the minimums, the whole row **stacks**, each panel at full width, one
+    /// little as needed to give every stack its minimum width
+    /// (``minimumWidth(of:)``). When the column cannot hold all the
+    /// minimums, the whole row **stacks**, each panel at full width, one
     /// above the next, until the window widens again. The stored dividers are
     /// untouched either way.
     ///
     /// - Parameters:
     ///   - columnWidth: The width of the window's column of panels.
-    ///   - spacing: The gap between two panels in a row.
+    ///   - spacing: The gap between two stacks in a row.
     /// - Returns: The row's fit.
     func fit(inColumnWidth columnWidth: CGFloat, spacing: CGFloat) -> PanelRowFit {
-        guard panels.count > 1 else {
-            return PanelRowFit(isStacked: false, widths: panels.map { _ in columnWidth })
+        guard stacks.count > 1 else {
+            return PanelRowFit(isStacked: false, widths: stacks.map { _ in columnWidth })
         }
-        let available = columnWidth - spacing * CGFloat(panels.count - 1)
-        let minimums = panels.map(\.minimumWidth)
+        let available = columnWidth - spacing * CGFloat(stacks.count - 1)
+        let minimums = stacks.map(Self.minimumWidth(of:))
         guard minimums.reduce(0, +) <= available else {
-            return PanelRowFit(isStacked: true, widths: panels.map { _ in columnWidth })
+            return PanelRowFit(isStacked: true, widths: stacks.map { _ in columnWidth })
         }
-        // Each divider in points, held so the panel before it and every
-        // panel after it keep their minimums.
+        // Each divider in points, held so the stack before it and every
+        // stack after it keep their minimums.
         var positions: [CGFloat] = []
         for (index, divider) in dividers.enumerated() {
             let lower = (positions.last ?? 0) + minimums[index]
@@ -268,10 +343,10 @@ struct PanelRow: Codable, Equatable, Sendable {
 /// (``PanelRow/fit(inColumnWidth:spacing:)``).
 struct PanelRowFit: Equatable, Sendable {
     /// Whether the row's panels are drawn one above the next, because the
-    /// column cannot hold them side by side.
+    /// column cannot hold its stacks side by side.
     let isStacked: Bool
 
-    /// Each panel's width, leading (or upper) first.
+    /// Each stack's width, leading (or upper) first.
     let widths: [CGFloat]
 }
 
@@ -281,8 +356,20 @@ enum PanelDropTarget: Equatable, Sendable {
     /// count appends).
     case newRow(at: Int)
 
-    /// Beside another panel, on the given side of it, in that panel's row.
+    /// Beside another panel, on the given side of it, in that panel's row:
+    /// a stack of its own next to the stack holding that panel.
     case beside(MainWindowPanel, edge: HorizontalEdge)
+
+    /// Above or below another panel, in the stack holding it.
+    case stacked(MainWindowPanel, edge: VerticalEdge)
+
+    /// The panel the target is placed against, if any.
+    var neighbor: MainWindowPanel? {
+        switch self {
+        case .newRow: nil
+        case .beside(let panel, _), .stacked(let panel, _): panel
+        }
+    }
 }
 
 /// The layouts the View menu's Panel Layout submenu offers.
@@ -296,6 +383,10 @@ enum BuiltInPanelLayout: String, CaseIterable, Sendable {
     /// The mixer on a full-width row of its own, Transition beside Layers.
     case mixerFocus
 
+    /// The mixer at full height beside Shots stacked over Layers, under
+    /// Transition.
+    case tallMixer
+
     /// The layout's rows, every pair split evenly.
     var rows: [PanelRow] {
         switch self {
@@ -308,21 +399,24 @@ enum BuiltInPanelLayout: String, CaseIterable, Sendable {
             [PanelRow([.monitors]), PanelRow([.shots, .transition]), PanelRow([.layers, .mixer])]
         case .mixerFocus:
             [PanelRow([.monitors]), PanelRow([.shots]), PanelRow([.transition, .layers]), PanelRow([.mixer])]
+        case .tallMixer:
+            [PanelRow([.monitors]), PanelRow([.transition]), PanelRow(stacks: [[.shots, .layers], [.mixer]])]
         }
     }
 }
 
 /// How the main window's panels are arranged: a column of rows, each holding
-/// one panel or up to three side by side, and the set of panels the operator
-/// hid.
+/// one panel or up to three stacks side by side, and the set of panels the
+/// operator hid.
 ///
 /// Every rule lives here rather than in a view, so it is tested without one
 /// (ARCHITECTURE.md, "Main window panels"): every panel appears exactly once,
-/// a row holds at most ``PanelRow/maximumPanels``, a hidden panel keeps its
-/// place so showing it brings it back where it was, and every panel of a
-/// shared row keeps its minimum share (``PanelRow/minimumShare(forPanelCount:)``). Kept per Mac by
-/// ``WindowLayoutPreferences``; window layout with no engine meaning, so it
-/// lives in the app.
+/// a row holds at most ``PanelRow/maximumStacks``, a row's only stack holds
+/// one panel (``PanelRow/canonicalRows``), a hidden panel keeps its place so
+/// showing it brings it back where it was, and every stack of a shared row
+/// keeps its minimum share (``PanelRow/minimumShare(forStackCount:)``). Kept
+/// per Mac by ``WindowLayoutPreferences``; window layout with no engine
+/// meaning, so it lives in the app.
 struct PanelLayout: Codable, Equatable, Sendable {
     /// The rows, top to bottom, hidden panels included.
     var rows: [PanelRow]
@@ -382,15 +476,18 @@ struct PanelLayout: Codable, Equatable, Sendable {
         try container.encode(ordered.map(\.rawValue), forKey: .hidden)
     }
 
-    /// The rows the window draws: hidden panels left out, and a row left
-    /// empty by them skipped. A pair with one panel hidden draws the other at
-    /// full width; a row missing a hidden panel splits the rest evenly, and
-    /// its stored dividers wait for the panel to come back.
+    /// The rows the window draws: hidden panels left out, and a stack or a
+    /// row left empty by them skipped. A pair with one panel hidden draws the
+    /// other at full width; a row missing a whole stack splits the rest
+    /// evenly, and its stored dividers wait for the panel to come back. A
+    /// stack that only loses a panel keeps its width, the rest of it taking
+    /// the room.
     var visibleRows: [PanelRow] {
         rows.compactMap { row in
-            let shown = row.panels.filter { !hidden.contains($0) }
+            let shown = visibleStacks(of: row)
             guard !shown.isEmpty else { return nil }
-            return shown == row.panels ? row : PanelRow(shown)
+            guard shown != row.stacks else { return row }
+            return PanelRow(stacks: shown, dividers: shown.count == row.stacks.count ? row.dividers : nil)
         }
     }
 
@@ -423,7 +520,7 @@ struct PanelLayout: Codable, Equatable, Sendable {
     /// - Parameter builtIn: The built-in layout.
     /// - Returns: Whether the panels sit in that layout's rows.
     func isArranged(as builtIn: BuiltInPanelLayout) -> Bool {
-        rows.map(\.panels) == builtIn.rows.map(\.panels)
+        rows.map(\.stacks) == builtIn.rows.map(\.stacks)
     }
 
     /// Rearranges the panels as a built-in layout, keeping hidden panels
@@ -436,27 +533,28 @@ struct PanelLayout: Codable, Equatable, Sendable {
 
     /// The layout made valid: unknown and repeated panels
     /// dropped (the first place a panel appears wins), rows over the maximum
-    /// split into rows of their own, empty rows removed, any missing panel
-    /// appended in a row of its own, and an unhideable panel shown. A layout
-    /// stored by an older or newer build goes through this before the window
-    /// draws it.
+    /// stacks split into rows of their own, a row's only stack of several
+    /// panels made into rows (``PanelRow/canonicalRows``), empty stacks and
+    /// rows removed, any missing panel appended in a row of its own, and an
+    /// unhideable panel shown. A layout stored by an older or newer build
+    /// goes through this before the window draws it.
     ///
     /// - Returns: The repaired layout; the same layout when it was valid.
     func repaired() -> PanelLayout {
         var seen: Set<MainWindowPanel> = []
         var repairedRows: [PanelRow] = []
         for row in rows {
-            let panels = row.panels.filter { seen.insert($0).inserted }
-            guard panels != row.panels || panels.count > PanelRow.maximumPanels else {
-                if !panels.isEmpty {
-                    repairedRows.append(row)
-                }
+            let stacks = row.stacks.map { $0.filter { seen.insert($0).inserted } }.filter { !$0.isEmpty }
+            guard stacks != row.stacks || stacks.count > PanelRow.maximumStacks else {
+                repairedRows += row.canonicalRows
                 continue
             }
+            // A row that keeps as many stacks keeps its split.
+            let dividers = stacks.count == row.stacks.count ? row.dividers : nil
             var start = 0
-            while start < panels.count {
-                let end = min(start + PanelRow.maximumPanels, panels.count)
-                repairedRows.append(PanelRow(Array(panels[start..<end])))
+            while start < stacks.count {
+                let end = min(start + PanelRow.maximumStacks, stacks.count)
+                repairedRows += PanelRow(stacks: Array(stacks[start..<end]), dividers: dividers).canonicalRows
                 start = end
             }
         }
@@ -477,10 +575,13 @@ struct PanelLayout: Codable, Equatable, Sendable {
     /// Moves a panel, when the move is allowed.
     ///
     /// Refused, leaving the layout unchanged: a target out of range, a panel
-    /// moved beside itself or beside a panel no row holds, and a move beside
-    /// a panel whose row is already full (panels trading places within their
-    /// own row is allowed). A row the move empties is removed, and a row a
-    /// panel joins or leaves goes back to an even split.
+    /// moved beside or onto itself or a panel no row holds, a move that
+    /// leaves a row with more than ``PanelRow/maximumStacks`` (panels trading
+    /// places within their own row is allowed), and a move into a stack
+    /// whose row would hold no other stack, which is only rows of their own
+    /// (``PanelRow/canonicalRows``). A stack or row the move empties is
+    /// removed, a row that gains or loses a stack goes back to an even
+    /// split, and a row whose stacks stay as many keeps its split.
     ///
     /// - Parameters:
     ///   - panel: The panel to move.
@@ -497,19 +598,25 @@ struct PanelLayout: Codable, Equatable, Sendable {
             let insertion = removedRow && source < index ? index - 1 : index
             result.rows.insert(PanelRow([panel]), at: insertion)
         case .beside(let neighbor, let edge):
-            guard neighbor != panel, let destination = rowIndex(of: neighbor) else { return false }
-            guard destination == source || rows[destination].panels.count < PanelRow.maximumPanels else {
-                return false
-            }
+            guard neighbor != panel, rowIndex(of: neighbor) != nil else { return false }
             result.remove(panel, fromRow: source)
-            guard let row = result.rowIndex(of: neighbor),
-                let position = result.rows[row].panels.firstIndex(of: neighbor)
+            guard let row = result.rowIndex(of: neighbor), let stack = result.rows[row].stackIndex(of: neighbor)
             else { return false }
-            result.rows[row].insert(panel, at: edge == .leading ? position : position + 1)
+            result.rows[row].insertStack(panel, at: edge == .leading ? stack : stack + 1)
+        case .stacked(let neighbor, let edge):
+            guard neighbor != panel, rowIndex(of: neighbor) != nil else { return false }
+            result.remove(panel, fromRow: source)
+            guard let row = result.rowIndex(of: neighbor), let stack = result.rows[row].stackIndex(of: neighbor),
+                let place = result.rows[row].stacks[stack].firstIndex(of: neighbor),
+                result.rows[row].stacks.count > 1
+            else { return false }
+            result.rows[row].insert(panel, intoStack: stack, at: edge == .top ? place : place + 1)
         }
+        guard result.rows.allSatisfy({ $0.stacks.count <= PanelRow.maximumStacks }) else { return false }
+        result.rows = result.rows.flatMap(\.canonicalRows)
         // An even split alone is not a move: the operator put the panel
         // back where it was.
-        guard result.rows.map(\.panels) != rows.map(\.panels) else { return false }
+        guard result.rows.map(\.stacks) != rows.map(\.stacks) else { return false }
         self = result
         return true
     }
@@ -535,7 +642,7 @@ struct PanelLayout: Codable, Equatable, Sendable {
     }
 
     /// Takes a panel out of a row, removing the row when it empties and
-    /// evening the split of a row it leaves.
+    /// evening the split of a row that loses a stack.
     ///
     /// - Parameters:
     ///   - panel: The panel.
@@ -551,36 +658,50 @@ struct PanelLayout: Codable, Equatable, Sendable {
 }
 
 /// One keyboard or accessibility move of a panel in Arrange mode: arrow keys
-/// move between rows and within a shared row, and Move to Own Row takes a
-/// panel out of a shared row (``PanelLayout/target(for:moving:)``).
+/// move within a stack, between rows, and within a shared row; Option-arrow
+/// keys stack a panel with its neighbor; and Move to Own Row takes a panel
+/// out of a shared row (``PanelLayout/target(for:moving:)``).
 enum PanelStep: String, CaseIterable, Sendable {
-    /// Above the panel's row, out of a shared row into a row of its own.
+    /// One place up its stack, or above the panel's row, out of a shared row
+    /// into a row of its own.
     case up
 
-    /// Below the panel's row, out of a shared row into a row of its own.
+    /// One place down its stack, or below the panel's row, out of a shared
+    /// row into a row of its own.
     case down
 
-    /// Toward the leading side: one place leading within its shared row, or
-    /// beside the previous row's last panel.
+    /// Toward the leading side: out of its stack into a stack of its own
+    /// just leading it, one place leading within its shared row, or beside
+    /// the previous row's last panel.
     case left
 
-    /// Toward the trailing side: one place trailing within its shared row,
-    /// or beside the next row's first panel.
+    /// Toward the trailing side: out of its stack into a stack of its own
+    /// just trailing it, one place trailing within its shared row, or beside
+    /// the next row's first panel.
     case right
+
+    /// Into the stack leading its own in a shared row, at the bottom.
+    case stackLeft
+
+    /// Into the stack trailing its own in a shared row, at the bottom.
+    case stackRight
 
     /// Out of a shared row into a row of its own just below it.
     case ownRow
 }
 
 extension PanelDropTarget {
-    /// The target as an event value, such as `newRow:2` or
-    /// `beside:mixer:leading`, for a move's `tap` event.
+    /// The target as an event value, such as `newRow:2`,
+    /// `beside:mixer:leading`, or `stacked:shots:bottom`, for a move's `tap`
+    /// event.
     var eventValue: String {
         switch self {
         case .newRow(let index):
             "newRow:\(index)"
         case .beside(let panel, let edge):
             "beside:\(panel.rawValue):\(edge == .leading ? "leading" : "trailing")"
+        case .stacked(let panel, let edge):
+            "stacked:\(panel.rawValue):\(edge == .top ? "top" : "bottom")"
         }
     }
 }
@@ -608,30 +729,56 @@ extension PanelLayout {
         guard !isHidden(panel), let row = rowIndex(of: panel) else { return nil }
         let visibleRowIndices = rows.indices.filter { rows[$0].panels.contains { !isHidden($0) } }
         guard let position = visibleRowIndices.firstIndex(of: row) else { return nil }
-        let shown = rows[row].panels.filter { !isHidden($0) }
-        let isShared = shown.count > 1
-        let place = shown.firstIndex(of: panel) ?? 0
+        let shownStacks = visibleStacks(of: rows[row])
+        guard let stackIndex = shownStacks.firstIndex(where: { $0.contains(panel) }) else { return nil }
+        let stack = shownStacks[stackIndex]
+        let place = stack.firstIndex(of: panel) ?? 0
+        let isShared = shownStacks.count > 1 || stack.count > 1
+        let stackmate = stack.first { $0 != panel }
         let previous = position > 0 ? visibleRowIndices[position - 1] : nil
         let next = position < visibleRowIndices.count - 1 ? visibleRowIndices[position + 1] : nil
 
         let target: PanelDropTarget?
         switch step {
         case .up:
-            target = isShared ? .newRow(at: row) : previous.map { .newRow(at: $0) }
-        case .down:
-            target = isShared ? .newRow(at: row + 1) : next.map { .newRow(at: $0 + 1) }
-        case .left:
-            if isShared {
-                target = place > 0 ? .beside(shown[place - 1], edge: .leading) : nil
+            if place > 0 {
+                target = .stacked(stack[place - 1], edge: .top)
             } else {
-                target = previous.flatMap { visiblePanels(inRow: $0).last }.map { .beside($0, edge: .trailing) }
+                target = isShared ? .newRow(at: row) : previous.map { .newRow(at: $0) }
+            }
+        case .down:
+            if place < stack.count - 1 {
+                target = .stacked(stack[place + 1], edge: .bottom)
+            } else {
+                target = isShared ? .newRow(at: row + 1) : next.map { .newRow(at: $0 + 1) }
+            }
+        case .left:
+            if let stackmate {
+                target = .beside(stackmate, edge: .leading)
+            } else if isShared {
+                target = stackIndex > 0 ? .beside(shownStacks[stackIndex - 1][0], edge: .leading) : nil
+            } else {
+                target = previous.flatMap { visibleStacks(of: rows[$0]).last?.first }.map {
+                    .beside($0, edge: .trailing)
+                }
             }
         case .right:
-            if isShared {
-                target = place < shown.count - 1 ? .beside(shown[place + 1], edge: .trailing) : nil
+            if let stackmate {
+                target = .beside(stackmate, edge: .trailing)
+            } else if isShared {
+                target =
+                    stackIndex < shownStacks.count - 1 ? .beside(shownStacks[stackIndex + 1][0], edge: .trailing) : nil
             } else {
-                target = next.flatMap { visiblePanels(inRow: $0).first }.map { .beside($0, edge: .leading) }
+                target = next.flatMap { visibleStacks(of: rows[$0]).first?.first }.map {
+                    .beside($0, edge: .leading)
+                }
             }
+        case .stackLeft:
+            target = stackIndex > 0 ? shownStacks[stackIndex - 1].last.map { .stacked($0, edge: .bottom) } : nil
+        case .stackRight:
+            target =
+                stackIndex < shownStacks.count - 1
+                ? shownStacks[stackIndex + 1].last.map { .stacked($0, edge: .bottom) } : nil
         case .ownRow:
             target = isShared ? .newRow(at: row + 1) : nil
         }
@@ -642,15 +789,17 @@ extension PanelLayout {
     }
 
     /// Whether a move is allowed: the layout accepts it (``move(_:to:)``),
-    /// and a panel joining another panel's row fits beside it in the column,
+    /// and a panel joining another row, or making its own row one stack
+    /// wider, still lets that row's stacks fit side by side in the column,
     /// so a drop never makes a row that would only stack. Panels trading
-    /// places within their own row are always allowed.
+    /// places within their own row, or joining a stack there, are always
+    /// allowed, since the row needs no more width than before.
     ///
     /// - Parameters:
     ///   - panel: The panel to move.
     ///   - target: Where it would land.
     ///   - columnWidth: The column's width; `nil` skips the fit check.
-    ///   - spacing: The gap between panels in a row.
+    ///   - spacing: The gap between stacks in a row.
     /// - Returns: Whether the move may be made.
     func allows(
         _ panel: MainWindowPanel,
@@ -660,19 +809,22 @@ extension PanelLayout {
     ) -> Bool {
         var trial = self
         guard trial.move(panel, to: target) else { return false }
-        guard let columnWidth, case .beside(let neighbor, _) = target, rowIndex(of: panel) != rowIndex(of: neighbor),
+        guard let columnWidth, let neighbor = target.neighbor, let destination = rowIndex(of: neighbor),
             let row = trial.rowIndex(of: panel)
         else { return true }
-        let shown = trial.rows[row].panels.filter { !trial.isHidden($0) }
-        return !PanelRow(shown).fit(inColumnWidth: columnWidth, spacing: spacing).isStacked
+        let isWithinRow = rowIndex(of: panel) == destination
+        guard !isWithinRow || trial.rows[row].stacks.count > rows[destination].stacks.count else { return true }
+        let shown = trial.visibleStacks(of: trial.rows[row])
+        return !PanelRow(stacks: shown).fit(inColumnWidth: columnWidth, spacing: spacing).isStacked
     }
 
-    /// The row's panels the window shows.
+    /// The row's stacks as the window shows them: hidden panels left out,
+    /// and a stack they empty skipped.
     ///
-    /// - Parameter index: The row's index.
-    /// - Returns: Its panels that are not hidden, leading first.
-    private func visiblePanels(inRow index: Int) -> [MainWindowPanel] {
-        rows[index].panels.filter { !isHidden($0) }
+    /// - Parameter row: The row.
+    /// - Returns: Its stacks of panels that are not hidden, leading first.
+    private func visibleStacks(of row: PanelRow) -> [[MainWindowPanel]] {
+        row.stacks.map { $0.filter { !isHidden($0) } }.filter { !$0.isEmpty }
     }
 }
 

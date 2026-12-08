@@ -9,18 +9,71 @@
 
 import SwiftUI
 
-/// Where the window draws one row of panels: the panels the row shows,
-/// leading first, and each one's frame in the column's coordinate space.
+/// Where the window draws one row of panels: the stacks the row shows,
+/// leading first, each one's panels top first, and each panel's frame in the
+/// column's coordinate space.
 struct PanelRowGeometry: Equatable, Sendable {
-    /// The panels the row shows, leading first.
-    let panels: [MainWindowPanel]
+    /// The stacks the row shows, leading first, each one's panels top first.
+    let stacks: [[MainWindowPanel]]
 
     /// Each panel's frame, in the order of ``panels``.
     let frames: [CGRect]
 
+    /// Whether the row is drawn stacked whole, one panel above the next,
+    /// because the column cannot hold its stacks side by side
+    /// (``PanelRowFit/isStacked``).
+    let isStacked: Bool
+
+    /// Creates a row's geometry.
+    ///
+    /// - Parameters:
+    ///   - stacks: The stacks the row shows, leading first.
+    ///   - frames: Each panel's frame, leading stack first and each stack
+    ///     top first.
+    ///   - isStacked: Whether the row is drawn stacked whole.
+    init(stacks: [[MainWindowPanel]], frames: [CGRect], isStacked: Bool = false) {
+        self.stacks = stacks
+        self.frames = frames
+        self.isStacked = isStacked
+    }
+
+    /// Creates the geometry of a row whose panels are each a stack of their
+    /// own.
+    ///
+    /// - Parameters:
+    ///   - panels: The panels the row shows, leading first.
+    ///   - frames: Each panel's frame, in the same order.
+    ///   - isStacked: Whether the row is drawn stacked whole.
+    init(panels: [MainWindowPanel], frames: [CGRect], isStacked: Bool = false) {
+        self.init(stacks: panels.map { [$0] }, frames: frames, isStacked: isStacked)
+    }
+
+    /// The panels the row shows, leading stack first and each stack top
+    /// first.
+    var panels: [MainWindowPanel] {
+        stacks.flatMap { $0 }
+    }
+
     /// The row's frame: the union of its panels' frames.
     var frame: CGRect {
         frames.reduce(CGRect.null) { $0.union($1) }
+    }
+
+    /// Whether the row's stacks are drawn side by side, which is when a
+    /// drop can stack a panel in one of them.
+    var isSideBySide: Bool {
+        stacks.count > 1 && !isStacked
+    }
+
+    /// The frame of the stack holding a panel: the union of its panels'
+    /// frames.
+    ///
+    /// - Parameter panel: The panel.
+    /// - Returns: The stack's frame, or `.null` when the row does not draw
+    ///   the panel.
+    func stackFrame(holding panel: MainWindowPanel) -> CGRect {
+        guard let stack = stacks.first(where: { $0.contains(panel) }) else { return .null }
+        return zip(panels, frames).filter { stack.contains($0.0) }.reduce(CGRect.null) { $0.union($1.1) }
     }
 }
 
@@ -32,11 +85,16 @@ struct PanelRowGeometry: Equatable, Sendable {
 /// bottom quarter of a row, a row of its own above or below it, shown as a
 /// horizontal line in the gap; over the middle, beside the panel under the
 /// pointer, on the side of it the pointer is on, shown as a vertical line in
-/// the gap there. A drop the layout would refuse, or a pair too wide for the
-/// column (``PanelLayout/allows(_:to:fittingColumnWidth:spacing:)``), is no
-/// drop, so the window never shows a line it cannot honor. In a pair that
-/// stacks in a narrow window, the panel under the pointer is the nearer of
-/// the two, one above the other.
+/// the gap there. In a row whose stacks sit side by side, the edges belong
+/// to the panel under the pointer instead: its top or bottom quarter stacks
+/// the dragged panel above or below it, shown as a line across that panel,
+/// except the outer half of that quarter at the row's own top or bottom
+/// edge, which still drops into a row of its own; and beside means beside
+/// that panel's whole stack. A drop the layout would refuse, or a row too
+/// wide for the column (``PanelLayout/allows(_:to:fittingColumnWidth:spacing:)``),
+/// is no drop, so the window never shows a line it cannot honor. In a row
+/// that stacks whole in a narrow window, the panel under the pointer is the
+/// nearest one, one above the other.
 struct PanelDrop: Equatable, Sendable {
     /// The thickness of the line showing where a panel lands.
     static let indicatorThickness: CGFloat = 3
@@ -75,33 +133,64 @@ struct PanelDrop: Equatable, Sendable {
         // own, and anything below the last row as the last row.
         let row = drawn.first { point.y < $0.frame.maxY + spacing / 2 } ?? last
         let frame = row.frame
-        let edge = frame.height * rowEdgeShare
         let half = spacing / 2
         let thickness = indicatorThickness
 
-        let target: PanelDropTarget
-        let indicator: CGRect
-        if point.y < frame.minY + edge || point.y > frame.maxY - edge {
-            let isAbove = point.y < frame.minY + edge
+        /// A row of its own above or below the pointer's row, with its line
+        /// across the column in the gap.
+        func newRow(isAbove: Bool) -> PanelDrop? {
             guard let index = layout.rowIndex(of: row.panels[0]) else { return nil }
-            target = .newRow(at: isAbove ? index : index + 1)
             let y = isAbove ? frame.minY - half : frame.maxY + half
-            indicator = CGRect(x: column.minX, y: y - thickness / 2, width: column.width, height: thickness)
-        } else {
-            let place = Self.nearest(row.frames, to: point)
-            let neighbor = row.panels[place]
-            let neighborFrame = row.frames[place]
+            return PanelDrop(
+                target: .newRow(at: isAbove ? index : index + 1),
+                indicator: CGRect(x: column.minX, y: y - thickness / 2, width: column.width, height: thickness))
+        }
+
+        /// Beside a panel, on the pointer's side of the area given, with its
+        /// line down that area's side in the gap.
+        func beside(_ neighbor: MainWindowPanel, area: CGRect) -> PanelDrop? {
             guard neighbor != panel else { return nil }
-            let side: HorizontalEdge = point.x < neighborFrame.midX ? .leading : .trailing
-            target = .beside(neighbor, edge: side)
-            let x = side == .leading ? neighborFrame.minX - half : neighborFrame.maxX + half
-            indicator = CGRect(
-                x: x - thickness / 2, y: neighborFrame.minY, width: thickness, height: neighborFrame.height)
+            let side: HorizontalEdge = point.x < area.midX ? .leading : .trailing
+            let x = side == .leading ? area.minX - half : area.maxX + half
+            return PanelDrop(
+                target: .beside(neighbor, edge: side),
+                indicator: CGRect(x: x - thickness / 2, y: area.minY, width: thickness, height: area.height))
         }
-        guard layout.allows(panel, to: target, fittingColumnWidth: column.width, spacing: spacing) else {
-            return nil
+
+        let place = Self.nearest(row.frames, to: point)
+        let neighbor = row.panels[place]
+        let neighborFrame = row.frames[place]
+        let drop: PanelDrop?
+        if row.isSideBySide {
+            let edge = neighborFrame.height * rowEdgeShare
+            let stack = row.stacks.first { $0.contains(neighbor) } ?? [neighbor]
+            let isTop = point.y < neighborFrame.minY + edge
+            let isBottom = point.y > neighborFrame.maxY - edge
+            if isTop, stack.first == neighbor, point.y < neighborFrame.minY + edge / 2 {
+                drop = newRow(isAbove: true)
+            } else if isBottom, stack.last == neighbor, point.y > neighborFrame.maxY - edge / 2 {
+                drop = newRow(isAbove: false)
+            } else if isTop || isBottom {
+                guard neighbor != panel else { return nil }
+                let y = isTop ? neighborFrame.minY - half : neighborFrame.maxY + half
+                drop = PanelDrop(
+                    target: .stacked(neighbor, edge: isTop ? .top : .bottom),
+                    indicator: CGRect(
+                        x: neighborFrame.minX, y: y - thickness / 2, width: neighborFrame.width, height: thickness))
+            } else {
+                drop = beside(neighbor, area: row.stackFrame(holding: neighbor))
+            }
+        } else {
+            let edge = frame.height * rowEdgeShare
+            if point.y < frame.minY + edge || point.y > frame.maxY - edge {
+                drop = newRow(isAbove: point.y < frame.minY + edge)
+            } else {
+                drop = beside(neighbor, area: neighborFrame)
+            }
         }
-        return PanelDrop(target: target, indicator: indicator)
+        guard let drop, layout.allows(panel, to: drop.target, fittingColumnWidth: column.width, spacing: spacing)
+        else { return nil }
+        return drop
     }
 
     /// The frame nearest a point, a frame holding it counting as nearest:

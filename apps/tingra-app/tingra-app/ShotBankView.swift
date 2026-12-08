@@ -16,7 +16,9 @@ import TingraPlugInKit
 /// The main window's **shot bank**: one tile per shot of the active preset,
 /// in switcher order, under the monitors — the row that used to list every
 /// video input and now lists what the operator can actually take
-/// (ARCHITECTURE.md, "The shot bank").
+/// (ARCHITECTURE.md, "The shot bank"). The tiles wrap onto further rows when
+/// the panel is too narrow for all of them (``FlowLayout``), so none is ever
+/// clipped at the panel's edge.
 ///
 /// **A tile is a shot.** It is captioned beneath with the shot's name — the
 /// way the monitors above are captioned with the shot they show, rather than
@@ -63,12 +65,12 @@ struct ShotBankView: View {
     /// one of (``EngineModel/tallyBorderLineWidth(displayScale:)``).
     @Environment(\.displayScale) private var displayScale
 
-    /// The tiles' picture height; each is 16:9 within it, and the row is
-    /// this plus a caption. Passed in rather than measured because the bank
-    /// sits in a scrolling column that proposes an unbounded height, so the
-    /// caller derives it from the window's width — normally through
-    /// ``height(forRowWidth:)``.
-    let height: CGFloat
+    /// The tiles' picture height; each is 16:9 within it, and each row of
+    /// tiles is this plus a caption. Passed in rather than measured because
+    /// the bank sits in a scrolling column that proposes an unbounded height,
+    /// so the caller derives it from the panel's width — normally through
+    /// ``tileHeight(forRowWidth:)``. The bank's own height is its rows'.
+    let tileHeight: CGFloat
 
     /// What Rename… in a tile's context menu does after its `tap`: the owning
     /// view opens its rename dialog over the shot handed back.
@@ -91,69 +93,70 @@ struct ShotBankView: View {
     ///
     /// - Parameters:
     ///   - model: The engine model.
-    ///   - height: The tiles' picture height.
+    ///   - tileHeight: The tiles' picture height.
     ///   - onRename: What Rename… does after its `tap`.
-    init(model: EngineModel, height: CGFloat, onRename: @escaping (Shot) -> Void) {
+    init(model: EngineModel, tileHeight: CGFloat, onRename: @escaping (Shot) -> Void) {
         self.model = model
-        self.height = height
+        self.tileHeight = tileHeight
         self.onRename = onRename
         _thumbnailRenderer = State(
             initialValue: model.makeThumbnailRenderer(context: MonitorRenderContext.shared.ciContext))
     }
 
-    /// The gap between tiles.
+    /// The gap between tiles, across a row and between rows.
     private static let tileSpacing: CGFloat = 8
 
     /// The gap between a tile's picture and its caption.
     private static let captionSpacing: CGFloat = 4
 
-    /// How many 16:9 tiles the row is sized to show across its width before
-    /// it scrolls. Sizing by count keeps the tiles proportional to the window
-    /// — the same reason the monitors above take their height from the width
-    /// — while leaving each large enough to read a face or a pattern in.
+    /// How many 16:9 tiles a row is sized to show across its width before
+    /// the bank wraps onto another row. Sizing by count keeps the tiles
+    /// proportional to the window — the same reason the monitors above take
+    /// their height from the width — while leaving each large enough to read
+    /// a face or a pattern in.
     private static let tilesAcrossRow: CGFloat = 7
 
-    /// The shortest the row may be, so tiles stay readable in a window near
-    /// the 640-point minimum width.
+    /// The shortest a tile's picture may be, so tiles stay readable in a
+    /// window near the 640-point minimum width.
     private static let minimumHeight: CGFloat = 60
 
     /// The tiles' corner radius — ``MonitorTile``'s, so the borders drawn
     /// here sit on the same edge.
     private static let cornerRadius: CGFloat = 8
 
-    /// The picture height the bank's tiles need at a given row width: one
-    /// row of 16:9 pictures, ``tilesAcrossRow`` of them fitting across the
-    /// width. The captions beneath add their own line; the row's height is
-    /// the sum, taken from the tiles themselves.
+    /// The picture height the bank's tiles need at a given row width: 16:9
+    /// pictures, ``tilesAcrossRow`` of them fitting across the width. Past
+    /// that many, or once the floor at ``minimumHeight`` makes fewer fit,
+    /// the tiles wrap onto further rows. The captions beneath add their own
+    /// line, and the bank's height is its rows', taken from the tiles
+    /// themselves (``FlowLayout``).
     ///
-    /// - Parameter width: The width the row spans.
-    /// - Returns: The height to pass as ``height``.
-    static func height(forRowWidth width: CGFloat) -> CGFloat {
+    /// - Parameter width: The width a row spans.
+    /// - Returns: The height to pass as ``tileHeight``.
+    static func tileHeight(forRowWidth width: CGFloat) -> CGFloat {
         let tileWidth = (width - tileSpacing * (tilesAcrossRow - 1)) / tilesAcrossRow
         return max(minimumHeight, tileWidth * 9 / 16)
     }
 
-    /// The row: the shot tiles, or the placeholder when there are none,
-    /// scrolling horizontally when there are more than fit.
+    /// The bank: the shot tiles, or the placeholder when there are none, in
+    /// rows that wrap when there are more than fit across the panel.
     var body: some View {
         let tiles = ShotBankTile.tiles(
             shots: model.shots,
             onProgram: model.activeShotID,
             onPreview: model.previewShotID
         )
-        let tileWidth = height * model.programAspectRatio
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Self.tileSpacing) {
-                if tiles.isEmpty {
-                    placeholderTile(width: tileWidth * 2)
-                }
-                ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
-                    shotTile(tile, at: index, width: tileWidth)
-                }
+        let tileWidth = tileHeight * model.programAspectRatio
+        FlowLayout(spacing: Self.tileSpacing, lineSpacing: Self.tileSpacing) {
+            if tiles.isEmpty {
+                placeholderTile(width: tileWidth * 2)
+            }
+            ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
+                shotTile(tile, at: index, width: tileWidth)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The row itself takes a drop that lands on no tile: appended.
+        // The bank itself takes a drop that lands on no tile: appended.
         .dropDestination(for: DraggedInput.self) { items, _ in
             drop(items, at: nil)
         } isTargeted: { targeted in
@@ -278,7 +281,7 @@ struct ShotBankView: View {
             borderWidth: model.tallyBorderLineWidth(displayScale: displayScale),
             maximumFramesPerSecond: MonitorView.thumbnailFramesPerSecond
         )
-        .frame(width: width, height: height)
+        .frame(width: width, height: tileHeight)
         .overlay {
             if tile.isTransient {
                 RoundedRectangle(cornerRadius: Self.cornerRadius)
@@ -329,7 +332,7 @@ struct ShotBankView: View {
     private func placeholderTile(width: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: Self.cornerRadius)
             .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-            .frame(width: width, height: height)
+            .frame(width: width, height: tileHeight)
             .overlay {
                 Text(
                     "Drag a camera, display, or generator here, or choose Add Shot.",

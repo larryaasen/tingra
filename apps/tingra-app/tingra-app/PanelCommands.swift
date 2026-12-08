@@ -127,6 +127,10 @@ struct PanelCommands: Commands {
             Text("Side by Side", comment: "Panel Layout submenu item: the short main window panels in pairs")
         case .mixerFocus:
             Text("Mixer Focus", comment: "Panel Layout submenu item: the mixer on a full-width row of its own")
+        case .tallMixer:
+            Text(
+                "Tall Mixer",
+                comment: "Panel Layout submenu item: the mixer at full height beside the Shots and Layers panels")
         }
     }
 
