@@ -158,7 +158,8 @@ struct PanelLayoutTests {
                     == MainWindowPanel.allCases.sorted {
                         $0.rawValue < $1.rawValue
                     })
-            #expect(builtIn.rows.allSatisfy { (1...PanelRow.maximumPanels).contains($0.panels.count) })
+            #expect(builtIn.rows.allSatisfy { (1...PanelRow.maximumStacks).contains($0.stacks.count) })
+            #expect(builtIn.rows.allSatisfy { $0.canonicalRows == [$0] })
         }
     }
 
@@ -274,7 +275,7 @@ struct PanelLayoutTests {
         #expect(moved)
 
         #expect(Self.arrangement(layout) == [[.shots, .transition], [.layers, .monitors, .mixer]])
-        #expect(layout.rows[1].dividers == PanelRow.evenDividers(forPanelCount: 3))
+        #expect(layout.rows[1].dividers == PanelRow.evenDividers(forStackCount: 3))
     }
 
     @Test("the panels of a row of three trade places")
@@ -368,9 +369,9 @@ struct PanelLayoutTests {
 
     @Test("an even split is halves for a pair and thirds for three")
     func evenDividers() {
-        #expect(PanelRow.evenDividers(forPanelCount: 1).isEmpty)
-        #expect(PanelRow.evenDividers(forPanelCount: 2) == [0.5])
-        #expect(PanelRow.evenDividers(forPanelCount: 3) == [1.0 / 3, 2.0 / 3])
+        #expect(PanelRow.evenDividers(forStackCount: 1).isEmpty)
+        #expect(PanelRow.evenDividers(forStackCount: 2) == [0.5])
+        #expect(PanelRow.evenDividers(forStackCount: 3) == [1.0 / 3, 2.0 / 3])
         #expect(PanelRow([.layers, .mixer], dividers: [0.2, 0.4]).dividers == [0.5])
     }
 
@@ -472,5 +473,192 @@ struct PanelLayoutTests {
         #expect(abs(first.upperBound - (2.0 / 3 - 520.0 / 1500)) < 1e-12)
         #expect(abs(second.lowerBound - (1.0 / 3 + 520.0 / 1500)) < 1e-12)
         #expect(abs(second.upperBound - (1 - 340.0 / 1500)) < 1e-12)
+    }
+
+    // MARK: - Stacks
+
+    /// The Tall Mixer layout's rows as stacks, the shape the stack tests
+    /// compare.
+    private static func stacks(_ layout: PanelLayout) -> [[[MainWindowPanel]]] {
+        layout.rows.map(\.stacks)
+    }
+
+    @Test("Tall Mixer stacks Shots over Layers beside the Mixer, under Transition")
+    func tallMixerRows() {
+        #expect(
+            Self.stacks(PanelLayout(.tallMixer)) == [[[.monitors]], [[.transition]], [[.shots, .layers], [.mixer]]])
+        #expect(PanelLayout(.tallMixer).rows[2].panels == [.shots, .layers, .mixer])
+    }
+
+    @Test("a stacked row survives an encode and decode round trip with its split")
+    func stackedRoundTrip() throws {
+        var layout = PanelLayout(.tallMixer)
+        layout.setDivider(0, to: 0.4, inRow: 2)
+
+        let decoded = try JSONDecoder().decode(PanelLayout.self, from: try JSONEncoder().encode(layout))
+
+        #expect(decoded == layout)
+        #expect(decoded.rows[2].dividers == [0.4])
+    }
+
+    @Test("a row is stored with its stacks only when one holds more than one panel, and every panel listed")
+    func stacksEncodedOnlyWhenStacked() throws {
+        let object = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(PanelLayout(.tallMixer)))
+        let rows = (object as? [String: Any])?["rows"] as? [[String: Any]]
+
+        #expect(rows?[1]["stacks"] == nil)
+        #expect(rows?[2]["stacks"] as? [[String]] == [["shots", "layers"], ["mixer"]])
+        #expect(rows?[2]["panels"] as? [String] == ["shots", "layers", "mixer"])
+    }
+
+    @Test("a stored stack drops a panel name this build does not know, and a stack left empty")
+    func stackUnknownPanelDropped() throws {
+        let layout = try Self.decode(
+            #"{"rows":[{"panels":["shots","clock","mixer"],"stacks":[["shots","layers"],["clock"],["mixer"]],"#
+                + #""leadingFraction":0.3,"dividers":[0.3,0.6]}],"hidden":[]}"#)
+
+        #expect(layout.rows[0].stacks == [[.shots, .layers], [.mixer]])
+        #expect(layout.rows[0].dividers == [0.5])
+    }
+
+    @Test("a stack is as narrow as its widest panel allows, and its row fits by stacks")
+    func stackFit() {
+        let row = PanelRow(stacks: [[.shots, .layers], [.mixer]])
+
+        #expect(PanelRow.minimumWidth(of: [.shots, .layers]) == 340)
+        #expect(PanelRow.minimumWidth(of: []) == 0)
+        #expect(row.fit(inColumnWidth: 852, spacing: 12) == PanelRowFit(isStacked: false, widths: [340, 500]))
+        #expect(row.fit(inColumnWidth: 851, spacing: 12) == PanelRowFit(isStacked: true, widths: [851, 851]))
+    }
+
+    @Test("a row whose only stack holds several panels is those panels in rows of their own")
+    func canonicalRows() {
+        #expect(PanelRow(stacks: [[.shots, .layers]]).canonicalRows == [PanelRow([.shots]), PanelRow([.layers])])
+        #expect(PanelRow([]).canonicalRows.isEmpty)
+        #expect(PanelRow(stacks: [[.shots, .layers], [.mixer]]).canonicalRows.count == 1)
+    }
+
+    @Test("repair makes a lone stack into rows, drops a repeated panel from a stack, and keeps a valid stack")
+    func repairStacks() {
+        let layout = PanelLayout(rows: [
+            PanelRow(stacks: [[.monitors, .transition]]),
+            PanelRow(stacks: [[.shots, .layers, .monitors], [.mixer]], dividers: [0.3]),
+        ])
+
+        let repaired = layout.repaired()
+
+        #expect(Self.stacks(repaired) == [[[.monitors]], [[.transition]], [[.shots, .layers], [.mixer]]])
+        #expect(repaired.rows[2].dividers == [0.3])
+        #expect(PanelLayout(.tallMixer).repaired() == PanelLayout(.tallMixer))
+    }
+
+    @Test("a hidden panel in a stack leaves the stack its width, and a hidden stack evens the row")
+    func hiddenInStack() {
+        var layers = PanelLayout(.tallMixer)
+        layers.setDivider(0, to: 0.4, inRow: 2)
+        var mixer = layers
+
+        layers.setHidden(.layers, true)
+        mixer.setHidden(.mixer, true)
+
+        #expect(layers.visibleRows[2].stacks == [[.shots], [.mixer]])
+        #expect(layers.visibleRows[2].dividers == [0.4])
+        #expect(mixer.visibleRows[2].stacks == [[.shots, .layers]])
+    }
+
+    @Test("a panel stacks above a panel of a shared row, which keeps its split")
+    func moveIntoStack() {
+        var layout = PanelLayout(.sideBySide)
+        layout.setDivider(0, to: 0.4, inRow: 2)
+
+        let moved = layout.move(.shots, to: .stacked(.layers, edge: .top))
+        #expect(moved)
+
+        #expect(layout.isArranged(as: .tallMixer))
+        #expect(layout.rows[2].dividers == [0.4])
+    }
+
+    @Test("panels trade places within a stack")
+    func moveWithinStack() {
+        var layout = PanelLayout(.tallMixer)
+
+        let moved = layout.move(.shots, to: .stacked(.layers, edge: .bottom))
+        #expect(moved)
+
+        #expect(layout.rows[2].stacks == [[.layers, .shots], [.mixer]])
+    }
+
+    @Test("a panel leaving a stack for a row of its own leaves the row's split alone")
+    func moveOutOfStack() {
+        var layout = PanelLayout(.tallMixer)
+        layout.setDivider(0, to: 0.4, inRow: 2)
+
+        let moved = layout.move(.layers, to: .newRow(at: 3))
+        #expect(moved)
+
+        #expect(Self.stacks(layout) == [[[.monitors]], [[.transition]], [[.shots], [.mixer]], [[.layers]]])
+        #expect(layout.rows[2].dividers == [0.4])
+    }
+
+    @Test("a stack left alone in its row becomes rows of its own")
+    func loneStackBecomesRows() {
+        var layout = PanelLayout(.tallMixer)
+
+        let moved = layout.move(.mixer, to: .newRow(at: 0))
+        #expect(moved)
+
+        #expect(Self.arrangement(layout) == [[.mixer], [.monitors], [.transition], [.shots], [.layers]])
+    }
+
+    @Test("a panel moves out of its stack into a stack of its own beside it")
+    func moveBesideOwnStack() {
+        var layout = PanelLayout(.tallMixer)
+
+        let moved = layout.move(.layers, to: .beside(.shots, edge: .leading))
+        #expect(moved)
+
+        #expect(layout.rows[2].stacks == [[.layers], [.shots], [.mixer]])
+        #expect(layout.rows[2].dividers == PanelRow.evenDividers(forStackCount: 3))
+    }
+
+    @Test(
+        "stacking a panel where its row would hold no other stack, or onto itself, is refused",
+        arguments: [
+            (BuiltInPanelLayout.standard, MainWindowPanel.layers, PanelDropTarget.stacked(.shots, edge: .bottom)),
+            (.sideBySide, .transition, .stacked(.shots, edge: .bottom)),
+            (.tallMixer, .mixer, .stacked(.layers, edge: .bottom)),
+            (.tallMixer, .shots, .stacked(.shots, edge: .top)),
+            (.tallMixer, .shots, .stacked(.layers, edge: .top)),
+        ]
+    )
+    func refusedStacking(builtIn: BuiltInPanelLayout, panel: MainWindowPanel, target: PanelDropTarget) {
+        let layout = PanelLayout(builtIn)
+        var moved = layout
+
+        let didMove = moved.move(panel, to: target)
+
+        #expect(!didMove)
+        #expect(moved == layout)
+    }
+
+    @Test("leaving a stack for a fourth stack in a full row is refused")
+    func fourthStackRefused() {
+        let full = PanelLayout(rows: [
+            PanelRow([.monitors]), PanelRow(stacks: [[.shots, .transition], [.layers], [.mixer]]),
+        ])
+        var layout = full
+
+        let moved = layout.move(.transition, to: .beside(.mixer, edge: .trailing))
+        #expect(!moved)
+
+        #expect(layout == full)
+    }
+
+    @Test("a stacked move's event value names the panel and the edge")
+    func stackedEventValue() {
+        #expect(PanelDropTarget.stacked(.shots, edge: .bottom).eventValue == "stacked:shots:bottom")
+        #expect(PanelDropTarget.stacked(.mixer, edge: .top).eventValue == "stacked:mixer:top")
+        #expect(PanelDropTarget.stacked(.mixer, edge: .top).neighbor == .mixer)
+        #expect(PanelDropTarget.newRow(at: 1).neighbor == nil)
     }
 }

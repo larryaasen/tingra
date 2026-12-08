@@ -133,7 +133,7 @@ struct ContentView: View {
     /// way the monitors grow when the window widens, waste nothing when it
     /// heightens, and the panels below scroll into reach either way. The
     /// shot bank sizes its own tiles from the same width
-    /// (``ShotBankView/height(forRowWidth:)``).
+    /// (``ShotBankView/tileHeight(forRowWidth:)``).
     ///
     /// - Parameter width: The width inside the Monitors panel.
     /// - Returns: The monitors' height, floored at ``minimumMonitorsHeight``.
@@ -162,7 +162,7 @@ struct ContentView: View {
     /// show a portion of it. That in turn makes the top section's height a
     /// decision rather than a leftover, which it has to be: a scroll view
     /// proposes an **unbounded** height, and under that proposal
-    /// ``ShotBankView``'s own scroll view and the monitors'
+    /// ``ShotBankView``'s tiles and the monitors'
     /// `maxHeight: .infinity` have nothing to resolve against. So the section
     /// takes a definite height, derived from the window's width, which is also
     /// what makes the monitors grow when the window does rather than merely
@@ -364,9 +364,10 @@ struct ContentView: View {
     /// cue (``TakeToProgramCue``) while the switching mode is Take to Program.
     /// The View menu's Hide Shots Panel removes the whole panel.
     ///
-    /// The bank's height comes from the panel's width
-    /// (``ShotBankView/height(forRowWidth:)``), for the reason the monitors'
-    /// does.
+    /// The bank's tile size comes from the panel's width
+    /// (``ShotBankView/tileHeight(forRowWidth:)``), for the reason the
+    /// monitors' height does; a panel too narrow for every tile wraps them
+    /// onto more rows and grows to hold them.
     ///
     /// - Parameter contentWidth: The width inside the panel.
     /// - Returns: The Shots panel.
@@ -380,7 +381,7 @@ struct ContentView: View {
         } content: {
             ShotBankView(
                 model: model,
-                height: ShotBankView.height(forRowWidth: contentWidth)
+                tileHeight: ShotBankView.tileHeight(forRowWidth: contentWidth)
             ) { shot in
                 renameText = shot.name
                 shotBeingRenamed = shot

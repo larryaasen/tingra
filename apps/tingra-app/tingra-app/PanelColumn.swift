@@ -86,60 +86,70 @@ struct PanelColumn<Panel: View>: View {
     /// The rows as the drop targeting sees them.
     private var rowGeometry: [PanelRowGeometry] {
         panels.layout.visibleRows.map { row in
-            PanelRowGeometry(panels: row.panels, frames: row.panels.compactMap { frames[$0] })
+            PanelRowGeometry(
+                stacks: row.stacks,
+                frames: row.panels.compactMap { frames[$0] },
+                isStacked: row.fit(inColumnWidth: columnWidth, spacing: spacing).isStacked
+            )
         }
     }
 
-    /// One row: a single panel across the column, two or three side by side
-    /// at the row's dividers with a split handle between each pair of
-    /// neighbors, or the row stacked one panel above the next when the column
-    /// cannot hold them (``PanelRow/fit(inColumnWidth:spacing:)``). Panels
-    /// side by side take the tallest one's height, so the row reads as one
-    /// band with level edges.
+    /// One row: a single panel across the column, two or three stacks side
+    /// by side at the row's dividers with a split handle between each pair
+    /// of neighbors, or the row stacked whole, one panel above the next, when
+    /// the column cannot hold its stacks (``PanelRow/fit(inColumnWidth:spacing:)``).
+    /// Stacks side by side take the tallest one's height, so the row reads as
+    /// one band with level edges; the panels of a shorter stack share the
+    /// room left over.
     ///
     /// - Parameter row: The row, hidden panels already left out.
     /// - Returns: The row.
     @ViewBuilder
     private func panelRow(_ row: PanelRow) -> some View {
         let fit = row.fit(inColumnWidth: columnWidth, spacing: spacing)
-        if fit.isStacked || row.panels.count < 2 {
+        if fit.isStacked || row.stacks.count < 2 {
             VStack(spacing: spacing) {
-                ForEach(Array(zip(row.panels, fit.widths)), id: \.0) { panel, width in
-                    arrangeable(self.panel(panel, width), panel: panel)
-                        .frame(width: width)
+                ForEach(row.panels, id: \.self) { panel in
+                    arrangeable(self.panel(panel, columnWidth), panel: panel)
+                        .frame(width: columnWidth)
                 }
             }
         } else {
             HStack(alignment: .top, spacing: 0) {
-                ForEach(Array(row.panels.enumerated()), id: \.element) { place, panel in
+                ForEach(Array(row.stacks.enumerated()), id: \.element) { place, stack in
                     if place > 0 {
                         splitHandle(row, divider: place - 1, widths: fit.widths)
                     }
-                    arrangeable(self.panel(panel, fit.widths[place]), panel: panel)
-                        .frame(width: fit.widths[place])
+                    VStack(spacing: spacing) {
+                        ForEach(stack, id: \.self) { panel in
+                            arrangeable(self.panel(panel, fit.widths[place]), panel: panel)
+                        }
+                    }
+                    .frame(width: fit.widths[place])
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// The handle in the gap before a panel of a shared row, shown in
+    /// The handle in the gap before a stack of a shared row, shown in
     /// Arrange mode: drag it to move that divider, double-click it to split
     /// the row evenly. The divider is held to ``PanelRow/dividerRange(at:availableWidth:)``,
     /// so the handle never moves past where the panels can follow it. A row
-    /// missing a hidden panel draws its panels evenly and offers no handle,
-    /// since its stored dividers are the full row's.
+    /// missing a whole stack to hidden panels draws the rest evenly and
+    /// offers no handle, since its stored dividers are the full row's.
     ///
     /// - Parameters:
     ///   - row: The row as drawn.
     ///   - divider: Which divider, leading first.
-    ///   - widths: The panels' drawn widths.
+    ///   - widths: The stacks' drawn widths.
     /// - Returns: The handle, an empty gap outside Arrange mode.
     private func splitHandle(_ row: PanelRow, divider: Int, widths: [CGFloat]) -> some View {
-        let available = columnWidth - spacing * CGFloat(row.panels.count - 1)
+        let available = columnWidth - spacing * CGFloat(row.stacks.count - 1)
         let position = widths[0...divider].reduce(0, +)
         let rowIndex = panels.layout.rowIndex(of: row.panels[0])
-        let isAdjustable = panels.isArranging && rowIndex.map { panels.layout.rows[$0].panels == row.panels } == true
+        let isAdjustable =
+            panels.isArranging && rowIndex.map { panels.layout.rows[$0].stacks.count == row.stacks.count } == true
         let handle = PanelDividerID(panels: row.panels, divider: divider)
         let mask: GestureMask = isAdjustable ? .all : .subviews
         let panelNames = row.panels.map(\.rawValue).joined(separator: ",")
@@ -175,7 +185,7 @@ struct PanelColumn<Panel: View>: View {
                 }
                 .onEnded { _ in
                     draggedDivider = nil
-                    let stored = panels.layout.rows.first { $0.panels == row.panels }?.dividers
+                    let stored = rowIndex.map { panels.layout.rows[$0].dividers }
                     model.eventBus.tap(
                         "panelSplit.drag",
                         domain: .platform,
@@ -258,7 +268,9 @@ struct PanelColumn<Panel: View>: View {
             .focused($focusedPanel, equals: panel)
             .focusEffectDisabled()
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
-                guard panels.isArranging, let step = Self.step(for: press.key) else { return .ignored }
+                guard panels.isArranging, let step = Self.step(for: press.key, modifiers: press.modifiers) else {
+                    return .ignored
+                }
                 move(panel, step, reporting: "panelMove.key")
                 return .handled
             }
@@ -351,17 +363,22 @@ struct PanelColumn<Panel: View>: View {
         focusedPanel = panel
     }
 
-    /// The step an arrow key makes.
+    /// The step an arrow key makes: Option with Left or Right stacks the
+    /// panel with its neighbor; Option with Up or Down moves as the plain
+    /// key does.
     ///
-    /// - Parameter key: The key pressed.
+    /// - Parameters:
+    ///   - key: The key pressed.
+    ///   - modifiers: The modifier keys held.
     /// - Returns: The step, or `nil` for a key that is not an arrow.
-    private static func step(for key: KeyEquivalent) -> PanelStep? {
+    private static func step(for key: KeyEquivalent, modifiers: EventModifiers) -> PanelStep? {
+        let isStacking = modifiers.contains(.option)
         switch key {
-        case .upArrow: .up
-        case .downArrow: .down
-        case .leftArrow: .left
-        case .rightArrow: .right
-        default: nil
+        case .upArrow: return .up
+        case .downArrow: return .down
+        case .leftArrow: return isStacking ? .stackLeft : .left
+        case .rightArrow: return isStacking ? .stackRight : .right
+        default: return nil
         }
     }
 
@@ -379,6 +396,17 @@ struct PanelColumn<Panel: View>: View {
             Text("Move Left", comment: "Accessibility action moving a main window panel left in Arrange mode")
         case .right:
             Text("Move Right", comment: "Accessibility action moving a main window panel right in Arrange mode")
+        case .stackLeft:
+            Text(
+                "Stack Left",
+                comment:
+                    "Accessibility action stacking a main window panel under the panels to its left in Arrange mode"
+            )
+        case .stackRight:
+            Text(
+                "Stack Right",
+                comment:
+                    "Accessibility action stacking a main window panel under the panels to its right in Arrange mode")
         case .ownRow:
             Text(
                 "Move to Own Row",

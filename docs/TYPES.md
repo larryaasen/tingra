@@ -690,15 +690,15 @@ surface is:
 - `ContentView` — the main window's detail column: rows of panels, as the panel layout gives them.
 - `PanelChrome` — a main window panel: titled header over its content.
 - `PanelLayout` — the main window's rows of panels and hidden set, with the move and repair rules.
-- `PanelRow` — one row of panels: one, or up to three side by side at their dividers.
-- `PanelRowFit` — how a row lays out at one column width: each panel's width, and whether the row stacks.
+- `PanelRow` — one row of panels: one, or up to three stacks side by side.
+- `PanelRowFit` — a row's fit at one width: stack widths, or stacked whole.
 - `MainWindowPanel` — a main window panel's identity: Monitors, Shots, Transition, Layers, Mixer.
-- `BuiltInPanelLayout` — the View menu's built-in layouts: Standard, Side by Side, Mixer Focus.
-- `PanelDropTarget` — where a moved panel lands: a row of its own, or beside another panel.
+- `BuiltInPanelLayout` — the View menu's built-in panel layouts.
+- `PanelDropTarget` — where a moved panel lands: own row, beside, or in a stack.
 - `PanelStep` — one keyboard or accessibility move of a panel in Arrange mode.
 - `PanelArrangement` — the shared panel layout and Arrange mode, persisted, with undo while arranging.
 - `PanelDrop` — what dropping a dragged panel at the pointer does, and the line showing it.
-- `PanelRowGeometry` — one drawn row's panels and their frames, for drop targeting.
+- `PanelRowGeometry` — a drawn row's stacks and frames, for drop targeting.
 - `PanelColumn` — the main window's rows of panels, and Arrange mode's drag, keys, and actions.
 - `PanelArrangeBar` — the bar over the column in Arrange mode: instructions, Reset to Standard, Done.
 - `TransitionPanel` — the Cut, Take, transition, and duration controls.
@@ -921,6 +921,7 @@ surface is:
 - `InputGridView` — the multiview window's grid of running inputs.
 - `ShotBankView` — the shot bank: one tile per shot of the active preset.
 - `ShotBankTile` — the pure tile derivation behind the shot bank.
+- `FlowLayout` — a layout wrapping its subviews into rows; the shot bank's tiles.
 - `TakeToProgramCue` — the bank's red cue while a pick takes to program.
 - `ShotThumbnailSource` — a bank tile's frames: the whole shot composed.
 - `AddShotMenu` — the Add Shot menu beside the Shots heading.

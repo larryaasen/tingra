@@ -4480,6 +4480,23 @@
         }
       }
     },
+    "Tall Mixer" : {
+      "comment" : "Panel Layout submenu item: the mixer at full height beside the Shots and Layers panels",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hohes Mischpult"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezclador alto"
+          }
+        }
+      }
+    },
     "Monitor" : {
       "comment" : "Label of the master strip's monitor device picker",
       "localizations" : {
@@ -4629,6 +4646,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mover a la derecha"
+          }
+        }
+      }
+    },
+    "Stack Left" : {
+      "comment" : "Accessibility action stacking a main window panel under the panels to its left in Arrange mode",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links stapeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apilar a la izquierda"
+          }
+        }
+      }
+    },
+    "Stack Right" : {
+      "comment" : "Accessibility action stacking a main window panel under the panels to its right in Arrange mode",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechts stapeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apilar a la derecha"
           }
         }
       }

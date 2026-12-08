@@ -181,7 +181,8 @@ struct PanelArrangeTests {
             PanelRowGeometry(panels: [.monitors], frames: [CGRect(x: 0, y: 0, width: 800, height: 100)]),
             PanelRowGeometry(
                 panels: [.shots, .transition],
-                frames: [CGRect(x: 0, y: 112, width: 800, height: 100), CGRect(x: 0, y: 224, width: 800, height: 100)]),
+                frames: [CGRect(x: 0, y: 112, width: 800, height: 100), CGRect(x: 0, y: 224, width: 800, height: 100)],
+                isStacked: true),
         ]
 
         let drop = PanelDrop.at(CGPoint(x: 700, y: 250), dragging: .monitors, rows: rows, layout: layout, spacing: 12)
@@ -190,6 +191,151 @@ struct PanelArrangeTests {
 
         #expect(drop == nil)
         #expect(swap.target == .beside(.shots, edge: .leading))
+    }
+
+    // MARK: - Stacks
+
+    /// The Tall Mixer layout as drawn in a 1,200-point column: Monitors and
+    /// Transition 100 points tall, then Shots over Layers, each 150 tall,
+    /// beside the Mixer at the stack's full 312.
+    private static var tallMixerGeometry: [PanelRowGeometry] {
+        [
+            PanelRowGeometry(panels: [.monitors], frames: [CGRect(x: 0, y: 0, width: 1200, height: 100)]),
+            PanelRowGeometry(panels: [.transition], frames: [CGRect(x: 0, y: 112, width: 1200, height: 100)]),
+            PanelRowGeometry(
+                stacks: [[.shots, .layers], [.mixer]],
+                frames: [
+                    CGRect(x: 0, y: 224, width: 594, height: 150), CGRect(x: 0, y: 386, width: 594, height: 150),
+                    CGRect(x: 606, y: 224, width: 594, height: 312),
+                ]),
+        ]
+    }
+
+    @Test("up and down move a panel within its stack, then out of the row")
+    func upAndDownInStack() {
+        let layout = PanelLayout(.tallMixer)
+
+        #expect(layout.target(for: .down, moving: .shots) == .stacked(.layers, edge: .bottom))
+        #expect(layout.target(for: .up, moving: .layers) == .stacked(.shots, edge: .top))
+        #expect(layout.target(for: .up, moving: .shots) == .newRow(at: 2))
+        #expect(layout.target(for: .down, moving: .layers) == .newRow(at: 3))
+        #expect(layout.target(for: .ownRow, moving: .layers) == .newRow(at: 3))
+    }
+
+    @Test("left and right take a panel out of its stack, and trade stacks when it is alone")
+    func leftAndRightWithStacks() {
+        let layout = PanelLayout(.tallMixer)
+
+        #expect(layout.target(for: .left, moving: .layers) == .beside(.shots, edge: .leading))
+        #expect(layout.target(for: .right, moving: .shots) == .beside(.layers, edge: .trailing))
+        #expect(layout.target(for: .left, moving: .mixer) == .beside(.shots, edge: .leading))
+        #expect(layout.target(for: .right, moving: .mixer) == nil)
+    }
+
+    @Test("Stack Left and Stack Right put a panel at the bottom of the neighboring stack, when another stack stays")
+    func stackSteps() {
+        let three = PanelLayout(rows: [
+            PanelRow([.monitors]), PanelRow([.transition]), PanelRow([.shots, .layers, .mixer]),
+        ])
+
+        #expect(three.target(for: .stackRight, moving: .layers) == .stacked(.mixer, edge: .bottom))
+        #expect(three.target(for: .stackLeft, moving: .mixer) == .stacked(.layers, edge: .bottom))
+        #expect(three.target(for: .stackLeft, moving: .shots) == nil)
+        #expect(PanelLayout(.tallMixer).target(for: .stackRight, moving: .layers) == .stacked(.mixer, edge: .bottom))
+        #expect(PanelLayout(.tallMixer).target(for: .stackLeft, moving: .mixer) == nil)
+        #expect(PanelLayout(.sideBySide).target(for: .stackRight, moving: .layers) == nil)
+        #expect(PanelLayout.standard.target(for: .stackRight, moving: .shots) == nil)
+    }
+
+    @Test("a step that makes a row one stack wider must still fit the column")
+    func widerRowMustFit() {
+        let layout = PanelLayout(.tallMixer)
+
+        #expect(layout.target(for: .left, moving: .layers, fittingColumnWidth: 1200, spacing: 12) != nil)
+        #expect(layout.target(for: .left, moving: .layers, fittingColumnWidth: 900, spacing: 12) == nil)
+        #expect(
+            layout.target(for: .down, moving: .shots, fittingColumnWidth: 600, spacing: 12)
+                == .stacked(.layers, edge: .bottom))
+    }
+
+    @Test("over a stacked panel's top or bottom quarter, a panel stacks there with a line across it")
+    func dropIntoStack() throws {
+        let layout = PanelLayout(.tallMixer)
+        let rows = Self.tallMixerGeometry
+
+        let belowShots = try #require(
+            PanelDrop.at(CGPoint(x: 100, y: 364), dragging: .transition, rows: rows, layout: layout, spacing: 12))
+        let aboveShots = try #require(
+            PanelDrop.at(CGPoint(x: 100, y: 254), dragging: .transition, rows: rows, layout: layout, spacing: 12))
+        let belowMixer = try #require(
+            PanelDrop.at(CGPoint(x: 900, y: 480), dragging: .shots, rows: rows, layout: layout, spacing: 12))
+
+        #expect(belowShots.target == .stacked(.shots, edge: .bottom))
+        #expect(belowShots.indicator == CGRect(x: 0, y: 378.5, width: 594, height: 3))
+        #expect(aboveShots.target == .stacked(.shots, edge: .top))
+        #expect(belowMixer.target == .stacked(.mixer, edge: .bottom))
+        #expect(belowMixer.indicator == CGRect(x: 606, y: 540.5, width: 594, height: 3))
+    }
+
+    @Test("at the outer edge of a side-by-side row, a panel still drops into a row of its own")
+    func dropAtRowEdgeOfStacks() throws {
+        let layout = PanelLayout(.tallMixer)
+        let rows = Self.tallMixerGeometry
+
+        let above = try #require(
+            PanelDrop.at(CGPoint(x: 100, y: 234), dragging: .mixer, rows: rows, layout: layout, spacing: 12))
+        let below = try #require(
+            PanelDrop.at(CGPoint(x: 900, y: 531), dragging: .shots, rows: rows, layout: layout, spacing: 12))
+
+        #expect(above.target == .newRow(at: 2))
+        #expect(above.indicator == CGRect(x: 0, y: 216.5, width: 1200, height: 3))
+        #expect(below.target == .newRow(at: 3))
+    }
+
+    @Test("over the middle of a stacked panel, a panel drops beside its whole stack")
+    func dropBesideStack() throws {
+        let layout = PanelLayout(.tallMixer)
+
+        let drop = try #require(
+            PanelDrop.at(
+                CGPoint(x: 100, y: 461), dragging: .mixer, rows: Self.tallMixerGeometry, layout: layout, spacing: 12))
+
+        #expect(drop.target == .beside(.layers, edge: .leading))
+        #expect(drop.indicator == CGRect(x: -7.5, y: 224, width: 3, height: 312))
+    }
+
+    @Test("a stacked row's geometry knows each stack's frame and whether it sits side by side")
+    func stackGeometry() {
+        let row = Self.tallMixerGeometry[2]
+
+        #expect(row.panels == [.shots, .layers, .mixer])
+        #expect(row.isSideBySide)
+        #expect(row.stackFrame(holding: .layers) == CGRect(x: 0, y: 224, width: 594, height: 312))
+        #expect(row.stackFrame(holding: .monitors) == .null)
+        #expect(!Self.tallMixerGeometry[0].isSideBySide)
+    }
+
+    @Test("a stacked move while arranging undoes to the layout before it")
+    func stackedMoveUndoes() throws {
+        let suiteName = "PanelArrangeTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let arrangement = try Self.makeArrangement(suiteName: suiteName)
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
+        arrangement.undoManager = undoManager
+        arrangement.apply(PanelLayout(.sideBySide))
+        arrangement.beginArranging()
+
+        undoManager.beginUndoGrouping()
+        let moved = arrangement.move(.shots, to: .stacked(.layers, edge: .top))
+        undoManager.endUndoGrouping()
+
+        #expect(moved)
+        #expect(arrangement.layout.isArranged(as: .tallMixer))
+        #expect(try Self.makeArrangement(suiteName: suiteName).layout == arrangement.layout)
+
+        undoManager.undo()
+        #expect(arrangement.layout == PanelLayout(.sideBySide))
     }
 
     // MARK: - Arrangement and undo
