@@ -18,7 +18,7 @@
 - app: You can now add a video popped out of a browser into picture in picture from Add Window.
 - app: The Shots panel now wraps your shots onto more rows when it is too narrow, so none is cut off.
 - app: You can now stack panels in a row, like Shots over Layers beside the Mixer in the Tall Mixer layout.
-- app: Tingra has a new icon, a silver T-bar like the transition lever on a video switcher.
+- app: Tingra has a new icon, a silver T-bar on blue, like the transition lever on a video switcher.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.
@@ -34,7 +34,7 @@
 - repo: Added a layer diagram to the README and ARCHITECTURE.md, with the HTML page it is drawn from.
 - repo: Added Tingra.app's release, a notarized disk image and tingra cask, cut with the CLI by release.sh.
 - engine: Added solo and a monitor feed of its own to AudioMixer, so solo never reaches the program.
-- repo: Added docs/app-icons/render-tingra.swift, the SceneKit source of Tingra's app icon.
+- repo: Added render-tingra.swift, the SceneKit source of Tingra's icon, with its variants and a USDZ export.
 - repo: Tingra.app's icon is now an Icon Composer file, AppIcon.icon, replacing AppIcon.appiconset.
 
 # 0.2.1 11/25/2026

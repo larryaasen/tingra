@@ -1,12 +1,27 @@
 {
-  "fill" : "automatic",
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.33000,0.67000,1.00000,1.00000",
+      "srgb:0.17000,0.51500,1.00000,1.00000"
+    ],
+    "orientation" : {
+      "start" : {
+        "x" : 0.5,
+        "y" : 0
+      },
+      "stop" : {
+        "x" : 0.5,
+        "y" : 1
+      }
+    }
+  },
   "groups" : [
     {
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "tingra.png",
-          "name" : "tingra"
+          "image-name" : "tbar.png",
+          "name" : "tbar"
         }
       ],
       "shadow" : {
