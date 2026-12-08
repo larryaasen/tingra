@@ -36,6 +36,7 @@
 - engine: Added solo and a monitor feed of its own to AudioMixer, so solo never reaches the program.
 - repo: Added render-tingra.swift, the SceneKit source of Tingra's icon, with its variants and a USDZ export.
 - repo: Tingra.app's icon is now an Icon Composer file, AppIcon.icon, replacing AppIcon.appiconset.
+- repo: Documented the NDI plug-in design, PLUGINS.md Decisions 58 to 66.
 
 # 0.2.1 11/25/2026
 
