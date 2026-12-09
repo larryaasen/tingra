@@ -8,6 +8,7 @@
 //
 
 import CoreMedia
+import Foundation
 import Testing
 
 @testable import TingraPlugInKit
@@ -62,6 +63,52 @@ struct InputDefaultsTests {
 
         #expect(input.media.contains(.video) == (frameCount > 0))
         #expect(input.media.contains(.audio) == (audioCount > 0))
+    }
+}
+
+@Suite("Input tally")
+struct InputTallyTests {
+    @Test("setTally defaults to doing nothing, for an input with no lamp")
+    func defaultSetTallyIsAccepted() async {
+        let input = BareInput()
+        for tally in InputTally.allCases {
+            await input.setTally(tally)
+        }
+        #expect(input.kind == .generator)
+    }
+
+    @Test("red wins over green: an input on both buses is on program")
+    func programWinsOverPreview() {
+        #expect(InputTally(isOnProgram: true, isOnPreview: true) == .program)
+        #expect(InputTally(isOnProgram: true, isOnPreview: false) == .program)
+        #expect(InputTally(isOnProgram: false, isOnPreview: true) == .preview)
+        #expect(InputTally(isOnProgram: false, isOnPreview: false) == .unlit)
+    }
+
+    @Test("tallies compare equal when matching and unequal otherwise")
+    func tallyEquality() {
+        #expect(InputTally.program == .program)
+        #expect(InputTally.program != .preview)
+        #expect(InputTally.preview != .unlit)
+    }
+
+    @Test("a tally round-trips through Codable as its raw value")
+    func tallyRoundTrips() throws {
+        let data = try JSONEncoder().encode(InputTally.preview)
+        #expect(String(decoding: data, as: UTF8.self) == "\"preview\"")
+        #expect(try JSONDecoder().decode(InputTally.self, from: data) == .preview)
+    }
+}
+
+@Suite("InputKind")
+struct InputKindTests {
+    @Test("network is a kind of its own, encoded as \"network\"")
+    func networkKindRawValue() throws {
+        #expect(InputKind.network.rawValue == "network")
+        #expect(InputKind.allCases.contains(.network))
+        #expect(InputKind.network != .camera)
+        let data = try JSONEncoder().encode(InputKind.network)
+        #expect(try JSONDecoder().decode(InputKind.self, from: data) == .network)
     }
 }
 

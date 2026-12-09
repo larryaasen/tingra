@@ -15,8 +15,9 @@ import TingraPlugInKit
 /// The main window's leading sidebar: the project's **presets** and the active
 /// one's **shots**, the **generators** that synthesize a picture or a sound,
 /// the hardware this Mac can see — cameras, displays, audio input devices,
-/// audio output devices — the **windows** and **media** the operator added,
-/// and the **destinations** the program streams to, in eleven sections.
+/// audio output devices — the **network** feeds found on the local network,
+/// the **windows** and **media** the operator added, and the
+/// **destinations** the program streams to, in twelve sections.
 ///
 /// **It is the standard macOS sidebar, and that is what makes it Liquid
 /// Glass.** The sidebar is the leading column of the window's
@@ -37,8 +38,8 @@ import TingraPlugInKit
 /// **The order is the signal path.** Presets hold shots, so they sit above
 /// them; a shot is what actually goes to air and is the app's own vocabulary
 /// (GLOSSARY.md), so it sits above the inputs it is built from; those run
-/// captured picture (cameras, displays, then the windows the operator
-/// added), synthesized picture, captured sound, synthesized sound,
+/// captured picture (cameras, displays, network feeds, then the windows the
+/// operator added), synthesized picture, captured sound, synthesized sound,
 /// then where sound is monitored; and the destinations the program leaves by
 /// are last. Top to bottom, the sidebar reads the way the signal flows.
 ///
@@ -208,6 +209,8 @@ struct LeadingSidebar: View {
             cameraSection
 
             displaySection
+
+            networkSection
 
             windowSection
 
@@ -542,6 +545,49 @@ struct LeadingSidebar: View {
         }
     }
 
+    /// The network section: one row per network feed a plug-in has found,
+    /// a picture sent from another computer, staging that feed full
+    /// frame on preview when clicked and lit with its tally (PLUGINS.md,
+    /// Decision 59).
+    ///
+    /// The display section over another kind, and deliberately so: a
+    /// network feed is discovered as a display is and produces picture the
+    /// same way. Its row shows the feed's full network name, the way the
+    /// sending tools show it. Listing a feed connects to nothing; it is
+    /// received only once a shot shows it.
+    ///
+    /// An empty section says "found" rather than "connected": nothing listed
+    /// means no plug-in has found a feed, which may be no sender on the
+    /// network, no network feed plug-in installed, or Local Network access
+    /// declined.
+    private var networkSection: some View {
+        stagingSection(
+            .network,
+            header: Text(
+                "Network",
+                comment: "Sidebar section heading over the network feeds a plug-in finds on the local network"),
+            rows: SidebarRow.rows(
+                from: model.networkInputs,
+                ofKind: .network,
+                onProgram: model.programInputIDs,
+                onPreview: model.previewInputIDs
+            ),
+            symbol: "network",
+            emptyLabel: Text(
+                "No network feeds found",
+                comment: "Sidebar placeholder when no plug-in has found a network feed"
+            ),
+            menu: .input
+        ) { row in
+            model.eventBus.tap(
+                "sidebarNetwork.row",
+                domain: .composition,
+                params: ["id": .string(row.id), "name": .string(row.name)]
+            )
+            Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
+        }
+    }
+
     /// The window section: one row per window the project holds as an input,
     /// staging that window full frame on preview when clicked and lit with
     /// its tally — the display section over the project's windows rather
@@ -658,7 +704,7 @@ struct LeadingSidebar: View {
         section(
             .destinations,
             header: Text("Destinations", comment: "Sidebar section heading over the streaming destination list"),
-            rows: SidebarRow.rows(destinations: model.destinations),
+            rows: SidebarRow.rows(destinations: model.destinations, servedSchemes: model.servedSchemes),
             symbol: "antenna.radiowaves.left.and.right",
             emptyLabel: Text(
                 "No destinations yet. Add one to stream.",
@@ -1273,7 +1319,7 @@ struct LeadingSidebar: View {
             )
         case .needsURL:
             Text(
-                "\(row.name) needs an rtmp://, rtmps://, or srt:// URL in Settings ▸ Streaming before it can be streamed to.",
+                "\(row.name) needs a streaming URL, such as rtmp://, rtmps://, or srt://, in Settings ▸ Streaming before it can be streamed to.",
                 comment:
                     "Sidebar destination row tooltip while the destination is on but has no usable URL; the placeholder is its name"
             )

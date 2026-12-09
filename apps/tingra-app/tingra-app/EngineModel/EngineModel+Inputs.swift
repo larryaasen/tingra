@@ -62,6 +62,7 @@ extension EngineModel {
         case .generator: "rectangle.checkered"
         case .microphone: "mic"
         case .application: "app"
+        case .network: "network"
         // A media input's symbol comes from the file's content type
         // (ARCHITECTURE.md, "Media inputs and the Library's Media tab").
         case .media:
@@ -91,9 +92,13 @@ extension EngineModel {
         windowInputs = inputs.filter { $0.kind == .window }
             .map { InputChoice(id: $0.id, name: $0.name, kind: .window) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        networkInputs = inputs.filter { $0.kind == .network }
+            .map { InputChoice(id: $0.id, name: $0.name, kind: .network) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         videoInputs = Self.mediaChoices(from: inputs, producing: .video)
         audioInputs = Self.mediaChoices(from: inputs, producing: .audio)
         rememberInputNames(from: inputs)
+        redeliverInputTallies()
         await applyInputParameters(to: inputs)
     }
 

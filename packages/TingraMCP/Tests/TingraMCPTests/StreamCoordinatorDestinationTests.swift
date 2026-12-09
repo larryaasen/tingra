@@ -201,6 +201,18 @@ struct StreamCoordinatorDestinationTests {
         #expect(await coordinator.isStreaming == false)
     }
 
+    @Test("a raw leg whose scheme no output serves returns invalidArgument naming the served schemes")
+    func unservedSchemeNamesServedSchemes() async throws {
+        let (coordinator, _) = try await makeCoordinator()
+
+        let error = await startError(coordinator, [.raw(id: "destination-1", url: "ndi:Tingra%20Program", key: nil)])
+
+        #expect(error?.identifier == .invalidArgument)
+        #expect(error?.message.contains("'ndi:'") == true)
+        #expect(error?.message.contains("rtmp:") == true)
+        #expect(await coordinator.isStreaming == false)
+    }
+
     @Test("a raw leg still streams when the coordinator has no destination store")
     func rawLegUnaffected() async throws {
         let (coordinator, service) = try await makeCoordinator()

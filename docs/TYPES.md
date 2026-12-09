@@ -48,7 +48,8 @@ repo, under one version, `PlugInKitVersion.current` (Decisions 28 and 37;
 
 - `Input` — the protocol for anything producing video or audio frames.
 - `InputID` — the stable identifier for an input.
-- `InputKind` — provenance: camera, microphone, display, generator, or media.
+- `InputKind` — provenance: a device, a feed, a generator, or media.
+- `InputTally` — an input's tally: program, preview, or unlit.
 - `InputMedia` — the media an input produces: video, audio, both, or neither.
 - `InputRegistering` — the registration seam where input plug-ins attach.
 - `CapturedFrame` — one GPU-resident video frame with its master-clock time.

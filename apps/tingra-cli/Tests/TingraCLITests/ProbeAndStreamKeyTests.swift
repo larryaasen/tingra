@@ -25,11 +25,17 @@ struct ProbeAndStreamKeyTests {
         #expect(probe.key == "k")
     }
 
-    @Test("probe rejects an unsupported URL scheme as a usage error")
-    func probeRejectsBadScheme() {
+    @Test("probe rejects a URL with no scheme as a usage error")
+    func probeRejectsURLWithoutScheme() {
         #expect(throws: (any Error).self) {
-            _ = try Probe.parse(["--url", "http://example.com/live"])
+            _ = try Probe.parse(["--url", "no scheme here"])
         }
+    }
+
+    @Test("probe leaves the scheme to the output registry, so a plug-in's scheme parses")
+    func probeAcceptsPlugInScheme() throws {
+        let probe = try Probe.parse(["--url", "ndi:Tingra%20Program"])
+        #expect(probe.url == "ndi:Tingra%20Program")
     }
 
     @Test("probe rejects more than one key source as a usage error")

@@ -82,9 +82,7 @@ struct ProbeTool: Tool {
         guard let provider = await outputs.provider(forScheme: scheme) else {
             throw ToolError(
                 identifier: .invalidArgument,
-                message:
-                    "No registered output serves '\(scheme)://' destinations in v1 — SRT output arrives at "
-                    + "roadmap step 8. Probe an rtmp:// or rtmps:// destination."
+                message: await outputs.unservedSchemeMessage(for: scheme)
             )
         }
 

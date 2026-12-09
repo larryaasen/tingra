@@ -90,10 +90,10 @@ struct SafeModeLaunchTests {
 
     @Test("the alert names the loaded plug-ins without their extension, then explains safe mode")
     func informativeTextNamesThePlugIns() {
-        let text = UncleanExitAlert.informativeText(bundles: ["Fixture.tingraplugin", "NDI.tingraplugin"])
+        let text = UncleanExitAlert.informativeText(bundles: ["Fixture.tingraplugin", "Captions.tingraplugin"])
 
         #expect(text.contains("Fixture"))
-        #expect(text.contains("NDI"))
+        #expect(text.contains("Captions"))
         #expect(!text.contains(".tingraplugin"))
         #expect(text.hasSuffix("Nothing is removed."))
     }

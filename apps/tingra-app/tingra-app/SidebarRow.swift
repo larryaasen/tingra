@@ -79,12 +79,12 @@ struct SidebarRow: Identifiable, Equatable {
     let isOnMixer: Bool
 
     /// Whether a destination contributes a leg to the next stream — the
-    /// sidebar's reading of ``DestinationEdit/isStreamable``, split by the
-    /// reason it is not.
+    /// sidebar's reading of ``DestinationEdit/isStreamable(servedSchemes:)``,
+    /// split by the reason it is not.
     ///
     /// A readiness, not a live state: whether the destination is on air,
     /// reconnecting, or rejected is the streaming panel's to report (see
-    /// ``rows(destinations:)``). This answers only "will Start Streaming
+    /// ``rows(destinations:servedSchemes:)``). This answers only "will Start Streaming
     /// stream here".
     enum DestinationReadiness: Equatable {
         /// Turned on, with a URL Tingra can stream to.
@@ -95,8 +95,8 @@ struct SidebarRow: Identifiable, Equatable {
         /// thing to change; a missing URL shows once it is back on.
         case off
 
-        /// Turned on, but its URL is empty or not an rtmp://, rtmps://, or
-        /// srt:// address, so Start Streaming skips it.
+        /// Turned on, but its URL is empty, incomplete, or on a scheme no
+        /// loaded output serves, so Start Streaming skips it.
         case needsURL
     }
 
@@ -291,17 +291,19 @@ struct SidebarRow: Identifiable, Equatable {
     ///
     /// Each row does carry its ``DestinationReadiness`` — whether Start
     /// Streaming will stream to it — read from the same `isEnabled` and `url`
-    /// that ``DestinationEdit/isStreamable`` combines, so the sidebar and the
-    /// button cannot disagree about which destinations count.
+    /// that ``DestinationEdit/isStreamable(servedSchemes:)`` combines, so the
+    /// sidebar and the button cannot disagree about which destinations count.
     ///
-    /// - Parameter destinations: The project's destinations, in panel order.
+    /// - Parameters:
+    ///   - destinations: The project's destinations, in panel order.
+    ///   - servedSchemes: The lowercase schemes the output registry serves.
     /// - Returns: One row per destination, in the given order.
-    static func rows(destinations: [DestinationEdit]) -> [SidebarRow] {
+    static func rows(destinations: [DestinationEdit], servedSchemes: Set<String>) -> [SidebarRow] {
         destinations.map { destination in
             let readiness: DestinationReadiness =
                 if !destination.isEnabled {
                     .off
-                } else if destination.url == nil {
+                } else if !destination.hasServedScheme(servedSchemes) {
                     .needsURL
                 } else {
                     .ready

@@ -144,20 +144,26 @@ struct StreamStartToolTests {
         #expect(parseError(["destinations": .array([.object(["key": .string("k")])])])?.identifier == .invalidArgument)
     }
 
-    @Test("every destination's scheme is checked, not just the first")
-    func everyDestinationSchemeIsChecked() {
+    @Test("every destination's url is checked, not just the first")
+    func everyDestinationURLIsChecked() {
         let error = parseError([
             "destinations": .array([
                 .object(["url": .string("rtmp://localhost/live")]),
-                .object(["url": .string("http://example.com")]),
+                .object(["url": .string("no scheme here")]),
             ])
         ])
         #expect(error?.identifier == .invalidArgument)
     }
 
-    @Test("an unsupported url scheme returns an invalidArgument error")
-    func badScheme() {
-        #expect(parseError(["url": "http://example.com"])?.identifier == .invalidArgument)
+    @Test("a url with no scheme returns an invalidArgument error")
+    func urlWithoutSchemeReturnsAnError() {
+        #expect(parseError(["url": "no scheme here"])?.identifier == .invalidArgument)
+    }
+
+    @Test("a scheme outside rtmp, rtmps, and srt parses, leaving the output registry to answer")
+    func pluginSchemeParses() throws {
+        let request = try StreamStartTool.parse(["url": "ndi:Tingra%20Program"])
+        #expect(request.destinations == [.raw(id: "destination-1", url: "ndi:Tingra%20Program", key: nil)])
     }
 
     @Test("noVideo and noAudio together return an error")

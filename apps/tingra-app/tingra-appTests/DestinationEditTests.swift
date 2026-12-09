@@ -18,6 +18,10 @@ import TingraPlugInKit
 /// The streaming panel's destination editing: which typed URLs become
 /// streamable legs, which reach the saved document, and how a destination
 /// keeps its identity (and therefore its stored stream key) across an edit.
+/// The schemes the built-in output plug-in serves, standing in for the
+/// output registry's answer (`EngineModel.servedSchemes`) in the app's tests.
+let testServedSchemes: Set<String> = ["rtmp", "rtmps", "srt"]
+
 @Suite("DestinationEdit")
 struct DestinationEditTests {
     @Test(
@@ -32,27 +36,49 @@ struct DestinationEditTests {
     func supportedURLsAreStreamable(text: String) {
         let destination = DestinationEdit(urlText: text)
         #expect(destination.url != nil)
-        #expect(destination.isStreamable)
+        #expect(destination.isStreamable(servedSchemes: testServedSchemes))
     }
 
     @Test(
         "a partial, empty, or unsupported URL is not streamable",
-        arguments: ["", "   ", "rtm", "rtmp://", "http://example.com", "live.twitch.tv/app"]
+        arguments: ["", "   ", "rtm", "rtmp://", "feed:", "rtmp:/live.twitch.tv/app", "live.twitch.tv/app"]
     )
     func unusableURLsAreNotStreamable(text: String) {
         // `URL(string:)` accepts almost any fragment, so a scheme and host
         // check is what keeps a half-typed URL out of the destination list.
         let destination = DestinationEdit(urlText: text)
         #expect(destination.url == nil)
-        #expect(!destination.isStreamable)
+        #expect(!destination.isStreamable(servedSchemes: testServedSchemes))
         #expect(destination.storedDestination == nil)
+    }
+
+    @Test("a complete URL on a scheme no output serves is kept but not streamable")
+    func unservedSchemeIsKeptButNotStreamable() {
+        let destination = DestinationEdit(urlText: "http://example.com")
+        #expect(destination.url != nil)
+        #expect(!destination.hasServedScheme(testServedSchemes))
+        #expect(!destination.isStreamable(servedSchemes: testServedSchemes))
+        #expect(destination.storedDestination != nil)
+    }
+
+    @Test("a URL with no authority, such as a plug-in output's name, is streamable once its scheme is served")
+    func opaqueURLIsStreamableWhenServed() {
+        let destination = DestinationEdit(urlText: "feed:Tingra%20Program")
+        #expect(destination.url?.absoluteString == "feed:Tingra%20Program")
+        #expect(!destination.isStreamable(servedSchemes: testServedSchemes))
+        #expect(destination.isStreamable(servedSchemes: testServedSchemes.union(["feed"])))
+    }
+
+    @Test("nothing is streamable before the engine reports the schemes it serves")
+    func nothingIsStreamableWithNoServedSchemes() {
+        #expect(!DestinationEdit(urlText: "rtmp://live.twitch.tv/app").isStreamable(servedSchemes: []))
     }
 
     @Test("a disabled destination has a URL but contributes no leg")
     func disabledDestinationIsNotStreamable() {
         let destination = DestinationEdit(urlText: "rtmp://live.twitch.tv/app", isEnabled: false)
         #expect(destination.url != nil)
-        #expect(!destination.isStreamable)
+        #expect(!destination.isStreamable(servedSchemes: testServedSchemes))
         // It still references: disabling parks a destination for this show, it
         // does not discard the operator's saved record.
         #expect(destination.reference.isEnabled == false)
@@ -223,7 +249,7 @@ struct DestinationEditTests {
         #expect(destination.name == "Twitch")
         #expect(destination.urlText == "rtmp://live.twitch.tv/app")
         #expect(destination.isEnabled)
-        #expect(destination.isStreamable)
+        #expect(destination.isStreamable(servedSchemes: testServedSchemes))
         #expect(destination.storedDestination?.url.absoluteString == "rtmp://live.twitch.tv/app")
     }
 

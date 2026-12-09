@@ -37,9 +37,9 @@ enum AddShotMenuSurface: Sendable, CaseIterable {
         /// Empty Shot: a new shot with no layers.
         case empty
 
-        /// One of the input items in the Camera, Display, Window, and Video
+        /// One of the input items in the Camera, Display, Network, Window, and Video
         /// Generator submenus: a full-frame shot of that input. One name for
-        /// all four submenus — the params carry which input, and its kind.
+        /// all five submenus — the params carry which input, and its kind.
         case input
 
         /// Add Window…, at the foot of the Window submenu: opens the Add
@@ -96,8 +96,8 @@ struct AddShotMenu<Label: View>: View {
     }
 }
 
-/// The **Add Shot** items: Empty Shot, then a Camera, a Display, a Window,
-/// and a Video Generator submenu listing each discovered input, each item
+/// The **Add Shot** items: Empty Shot, then a Camera, a Display, a Network,
+/// a Window, and a Video Generator submenu listing each discovered input, each item
 /// adding a full-frame authored shot of that input to the active preset
 /// (ARCHITECTURE.md, "The shot bank"). The Window submenu lists the windows
 /// the project holds and ends in **Add Window…**, since a window is added
@@ -144,6 +144,16 @@ struct AddShotMenuItems: View {
                 Text("Display", comment: "Display input picker label"),
                 inputs: model.displays,
                 emptyLabel: Text("No displays available", comment: "Sidebar placeholder when no display is discovered")
+            )
+            submenu(
+                Text(
+                    "Network",
+                    comment: "Sidebar section heading over the network feeds a plug-in finds on the local network"),
+                inputs: model.networkInputs,
+                emptyLabel: Text(
+                    "No network feeds found",
+                    comment: "Sidebar placeholder when no plug-in has found a network feed"
+                )
             )
             submenu(
                 Text("Window", comment: "Add Shot menu submenu listing the windows the project holds"),

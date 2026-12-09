@@ -118,6 +118,19 @@ struct MixerStripTests {
         #expect(MixerStrip.seed(from: [Self.choice("Ableton", kind: .application)]).isEmpty)
     }
 
+    @Test("seeding never unmutes a network feed, even on a Mac with no microphone")
+    @MainActor
+    func seedingSkipsNetworkFeeds() {
+        // A feed's sound comes from another computer, which the operator
+        // adds to the mix on purpose (PLUGINS.md, Decision 59).
+        let strips = MixerStrip.seed(from: [
+            Self.choice("feed:BOOTH (Program)", kind: .network),
+            Self.choice("MacBook Pro Microphone"),
+        ])
+        #expect(strips.map(\.id.rawValue) == ["MacBook Pro Microphone"])
+        #expect(MixerStrip.seed(from: [Self.choice("feed:BOOTH (Program)", kind: .network)]).isEmpty)
+    }
+
     @Test("seeding with only generators and media yields an empty mixer")
     @MainActor
     func seedingWithOnlyGeneratorsIsEmpty() {

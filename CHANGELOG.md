@@ -19,6 +19,15 @@
 - app: The Shots panel now wraps your shots onto more rows when it is too narrow, so none is cut off.
 - app: You can now stack panels in a row, like Shots over Layers beside the Mixer in the Tall Mixer layout.
 - app: Tingra has a new icon, a silver T-bar on blue, like the transition lever on a video switcher.
+- sdk: You can now register a network input, a feed found on the local network such as an NDI source.
+- sdk: You can now light an input's own tally lamp from a plug-in, through Input.setTally.
+- sdk: You can now report a streaming output's connected receivers, and say it counts no bytes sent.
+- cli: You can now list network feeds, such as NDI sources, with devices --type network and devices_list.
+- cli: You can now stream or probe to any destination scheme a loaded output plug-in serves, such as ndi.
+- app: You can now stage NDI sources a plug-in finds from the new Network section and Add Shot submenu.
+- app: You can now give a destination any URL scheme a loaded output plug-in serves, such as ndi.
+- app: An output that counts no bytes, such as NDI, now shows its receivers and stalls only when frames stop.
+- app: Tingra's Local Network prompt now says why it is asked, and its permission prompts are localized.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.
@@ -37,6 +46,8 @@
 - repo: Added render-tingra.swift, the SceneKit source of Tingra's icon, with its variants and a USDZ export.
 - repo: Tingra.app's icon is now an Icon Composer file, AppIcon.icon, replacing AppIcon.appiconset.
 - repo: Documented the NDI plug-in design, PLUGINS.md Decisions 58 to 66.
+- engine: Replaced the fixed rtmp, rtmps, and srt scheme lists with OutputRegistry.servedSchemes.
+- engine: Added receivers to the stream.stats event, for an output that reports them.
 
 # 0.2.1 11/25/2026
 

@@ -30,7 +30,7 @@ struct Stream: AsyncParsableCommand {
 
     @Option(
         help:
-            "RTMP(S) or SRT destination URL, e.g. rtmp://live.twitch.tv/app. Repeat to stream one program to several destinations."
+            "Destination URL whose scheme a loaded output serves (rtmp, rtmps, srt, or a plug-in's), e.g. rtmp://live.twitch.tv/app. Repeat to stream one program to several destinations."
     )
     var url: [String] = []
 
@@ -138,14 +138,12 @@ struct Stream: AsyncParsableCommand {
         guard !url.isEmpty else {
             throw ValidationError("Pass at least one --url; it names the destination to stream to.")
         }
+        // Only the URL's shape is checked here, before plug-ins load; whether
+        // an output serves its scheme is checked at the start of the run,
+        // against the output registry (`checkDestinationSchemes`).
         for value in url {
-            guard let destination = URL(string: value), let scheme = destination.scheme?.lowercased() else {
+            guard URL(string: value)?.scheme != nil else {
                 throw ValidationError("The --url value is not a valid URL: '\(value)'.")
-            }
-            guard ["rtmp", "rtmps", "srt"].contains(scheme) else {
-                throw ValidationError(
-                    "The --url scheme '\(scheme)' is not supported; use rtmp://, rtmps://, or srt://."
-                )
             }
         }
         let keySources = [!key.isEmpty, !keyEnv.isEmpty, keyStdin].count(where: { $0 })
@@ -313,6 +311,7 @@ struct Stream: AsyncParsableCommand {
         )
 
         do {
+            try await checkDestinationSchemes(against: outputs)
             let plan = try await StreamPlan.resolve(
                 request: request,
                 registry: registry,
@@ -435,6 +434,28 @@ struct Stream: AsyncParsableCommand {
         return try await session.run()
     }
 
+    /// Refuses a `--url` whose scheme no registered output serves, before
+    /// anything is resolved or started, so a dry run refuses it too.
+    ///
+    /// The check runs here rather than in `validate()`, which runs before
+    /// plug-ins load, because the schemes a run accepts are the ones the
+    /// loaded outputs serve: a plug-in's (`ndi`) as well as the built-in
+    /// `rtmp`, `rtmps`, and `srt` (PLUGINS.md, Decision 62).
+    ///
+    /// - Parameter outputs: The output registry, after plug-ins loaded.
+    /// - Throws: ``StreamingServiceError/unsupportedDestination(_:)`` naming
+    ///   the schemes that are served.
+    private func checkDestinationSchemes(against outputs: OutputRegistry) async throws {
+        for value in url {
+            guard let scheme = URL(string: value)?.scheme?.lowercased() else {
+                throw StreamingServiceError.unsupportedDestination("The --url value is not a valid URL: '\(value)'.")
+            }
+            guard await outputs.provider(forScheme: scheme) != nil else {
+                throw StreamingServiceError.unsupportedDestination(await outputs.unservedSchemeMessage(for: scheme))
+            }
+        }
+    }
+
     /// Builds one destination leg per `--url`, each with its own streaming
     /// service and its own stream key.
     ///
@@ -464,12 +485,7 @@ struct Stream: AsyncParsableCommand {
                 throw StreamingServiceError.unsupportedDestination("The --url value is not a valid URL: '\(value)'.")
             }
             guard let provider = await outputs.provider(forScheme: scheme) else {
-                throw StreamingServiceError.unsupportedDestination(
-                    """
-                    No registered output serves '\(scheme)://' destinations. Stream to an rtmp://, \
-                    rtmps://, or srt:// destination.
-                    """
-                )
+                throw StreamingServiceError.unsupportedDestination(await outputs.unservedSchemeMessage(for: scheme))
             }
             // Keys pair with URLs by position; validation already guaranteed
             // the counts match, so an absent entry means no key was given.

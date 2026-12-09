@@ -55,7 +55,10 @@ struct StreamButton: View {
                 model.eventBus.tap(
                     "streamStart.button",
                     domain: .output,
-                    params: ["destinations": .int(model.destinations.count(where: \.isStreamable))]
+                    params: [
+                        "destinations": .int(
+                            model.destinations.count { $0.isStreamable(servedSchemes: model.servedSchemes) })
+                    ]
                 )
                 Task { await model.startStreaming() }
             }
@@ -107,7 +110,7 @@ struct StreamButton: View {
             Text("Stream the program to every enabled destination", comment: "Tooltip for Start Streaming")
         } else {
             Text(
-                "To start streaming, add a destination with an rtmp://, rtmps://, or srt:// URL and turn it on in Settings ▸ Streaming.",
+                "To start streaming, add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, and turn it on in Settings ▸ Streaming.",
                 comment:
                     "Tooltip for Start Streaming while it is disabled because no enabled destination has a usable URL"
             )

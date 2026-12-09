@@ -276,9 +276,21 @@ are the checks still open from those, pointing at their records there.
     loader; NDI's own virtual input is the stopgap the capture plug-in
     already sees as a camera. *Designed 2026-12-07 as Decisions 58–66
     (PLUGINS.md, "NDI, the first out-of-repo plug-in: the design"),
-    awaiting approval; the spike comes first, and nothing is built.*
+    still awaiting approval; the spike comes first and is open. This
+    repo's pre-spike slice of work-list item 1, plus the kit and app half
+    of tally (Decision 63), is built 2026-12-08 (PLUGINS.md, "NDI: this
+    repo's pre-spike slice as built"); no plug-in code exists yet.*
     - [ ] Larry: read the License Agreement in the NDI SDK download before
       the plug-in's repo is made, to settle whether it can be public.
+    - [ ] The spike, all eleven rows (PLUGINS.md's table): needs the NDI
+      SDK installed and a second Mac sending NDI.
+    - [ ] After spike rows 2 and 3: add `NSBonjourServices` (`_ndi._tcp`)
+      to Tingra.app and the local network key to `tingra-cli`'s embedded
+      Info.plist, if macOS needs them (Decision 65).
+    - [ ] The plug-in's repo: discovery and the input, then the output,
+      then the input's use of `setTally` (work-list items 2–4).
+    - [ ] When the input is built: CLOCK.md's "Clocks that are not the
+      master clock" gains a row for NDI's sender `timestamp`/`timecode`.
   - [ ] **Plug-ins Phase 5, the plug-in gallery** (PLUGINS.md, "Phase 5 —
     the plug-in gallery"): a Plug-in Gallery window listing free plug-ins,
     modelled on VS Code's Extensions view over a signed static index in a

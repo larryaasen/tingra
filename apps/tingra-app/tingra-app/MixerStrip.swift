@@ -157,8 +157,11 @@ struct MixerStrip: Identifiable, Equatable {
     ) -> [MixerStrip] {
         // A device, never a generator or a media file: the seed is what is
         // live out of the box, and neither a test tone nor a movie's sound
-        // is what an operator asked for by launching the app.
-        let devices = inputs.filter { $0.kind != .generator && $0.kind != .media && $0.kind != .application }
+        // is what an operator asked for by launching the app. Never a network
+        // feed either: on a Mac with no microphone that would put another
+        // computer's sound on program unasked (PLUGINS.md, Decision 59).
+        let skipped: Set<InputKind> = [.generator, .media, .application, .network]
+        let devices = inputs.filter { !skipped.contains($0.kind) }
         guard let live = devices.first(where: { $0.id == defaultMicrophone }) ?? devices.first else { return [] }
         return [
             MixerStrip(

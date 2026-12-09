@@ -71,6 +71,34 @@ struct OutputRegistryTests {
         #expect(await registry.provider(forScheme: "srt") == nil)
     }
 
+    @Test("The served schemes are every provider's schemes, lowercase and sorted")
+    func servedSchemesAreSortedAndLowercase() async throws {
+        let registry = OutputRegistry()
+        #expect(await registry.servedSchemes.isEmpty)
+        try await registry.register(
+            StubProvider(id: OutputID(rawValue: "rtmp"), name: "RTMP", schemes: ["RTMPS", "rtmp"])
+        )
+        try await registry.register(StubProvider(id: OutputID(rawValue: "ndi"), name: "NDI", schemes: ["ndi"]))
+        #expect(await registry.servedSchemes == ["ndi", "rtmp", "rtmps"])
+    }
+
+    @Test("The unserved-scheme message names the scheme and every served one")
+    func unservedSchemeMessageNamesServedSchemes() async throws {
+        let registry = OutputRegistry()
+        try await registry.register(
+            StubProvider(id: OutputID(rawValue: "rtmp"), name: "RTMP", schemes: ["rtmp", "srt"])
+        )
+        let message = await registry.unservedSchemeMessage(for: "ndi")
+        #expect(message.contains("'ndi:'"))
+        #expect(message.contains("rtmp:, srt:"))
+    }
+
+    @Test("With no output loaded, the unserved-scheme message says so")
+    func unservedSchemeMessageWithNoOutputs() async {
+        let message = await OutputRegistry().unservedSchemeMessage(for: "rtmp")
+        #expect(message.contains("no output plug-in is loaded"))
+    }
+
     @Test("Registering a second provider for a served scheme throws duplicateScheme")
     func duplicateSchemeThrows() async throws {
         let registry = OutputRegistry()

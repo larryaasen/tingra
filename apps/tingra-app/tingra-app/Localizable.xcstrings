@@ -10161,6 +10161,180 @@
           }
         }
       }
+    },
+    "Network" : {
+      "comment" : "Sidebar section heading over the network feeds a plug-in finds on the local network",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Network"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        }
+      }
+    },
+    "No network feeds found" : {
+      "comment" : "Sidebar placeholder when no plug-in has found a network feed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Netzwerk-Feeds gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No network feeds found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron feeds de red"
+          }
+        }
+      }
+    },
+    "%lld receivers" : {
+      "comment" : "Stream figures: how many receivers are connected to an output that is pulled from rather than pushing",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Empfänger"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Empfänger"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld receiver"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld receivers"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld receptor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld receptores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ needs a streaming URL, such as rtmp://, rtmps://, or srt://, in Settings ▸ Streaming before it can be streamed to." : {
+      "comment" : "Sidebar destination row tooltip while the destination is on but has no usable URL; the placeholder is its name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt unter Einstellungen ▸ Streaming eine Streaming-URL, etwa rtmp://, rtmps:// oder srt://, bevor dorthin gestreamt werden kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ needs a streaming URL, such as rtmp://, rtmps://, or srt://, in Settings ▸ Streaming before it can be streamed to."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ necesita una URL de transmisión, como rtmp://, rtmps:// o srt://, en Ajustes ▸ Transmisión antes de poder transmitir a este destino."
+          }
+        }
+      }
+    },
+    "Add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, then start again." : {
+      "comment" : "Stream error shown when no destination is enabled and has a usable URL",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügen Sie ein Ziel mit einer Streaming-URL hinzu, etwa rtmp://, rtmps:// oder srt://, und starten Sie erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, then start again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añada un destino con una URL de transmisión, como rtmp://, rtmps:// o srt://, y vuelva a iniciar."
+          }
+        }
+      }
+    },
+    "To start streaming, add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, and turn it on in Settings ▸ Streaming." : {
+      "comment" : "Tooltip for Start Streaming while it is disabled because no enabled destination has a usable URL",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um mit dem Streaming zu beginnen, fügen Sie unter Einstellungen ▸ Streaming ein Ziel mit einer Streaming-URL hinzu, etwa rtmp://, rtmps:// oder srt://, und aktivieren Sie es."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To start streaming, add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, and turn it on in Settings ▸ Streaming."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para empezar a transmitir, añada un destino con una URL de transmisión, como rtmp://, rtmps:// o srt://, en Ajustes ▸ Transmisión y actívelo."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

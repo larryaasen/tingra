@@ -90,6 +90,9 @@ extension CaptureInputError: CustomStringConvertible {
             // A media file needs no TCC grant either; named for
             // exhaustiveness only.
             case .media: permission = "Capture"
+            // A network feed is found over the local network, which
+            // macOS guards with its own permission.
+            case .network: permission = "Local Network"
             // A kind a later kit adds is named generically until this
             // message learns its permission.
             @unknown default: permission = "Capture"

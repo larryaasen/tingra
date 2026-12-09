@@ -124,6 +124,43 @@ struct OutputSeamTests {
         #expect(base != StreamingStatistics(bytesSent: 9, bytesPerSecond: 2, framesPerSecond: 3))
     }
 
+    @Test("The original initializer counts bytes and reports no receivers")
+    func statisticsOriginalInitializerDefaults() {
+        let statistics = StreamingStatistics(bytesSent: 1, bytesPerSecond: 2, framesPerSecond: 3)
+        #expect(statistics.countsBytes)
+        #expect(statistics.connectedReceivers == nil)
+    }
+
+    @Test("The receivers initializer keeps its receivers and whether bytes are counted")
+    func statisticsReceiversInitializer() {
+        let statistics = StreamingStatistics(
+            bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 60, connectedReceivers: 2, countsBytes: false)
+        #expect(statistics.connectedReceivers == 2)
+        #expect(!statistics.countsBytes)
+        #expect(statistics.framesPerSecond == 60)
+        let counting = StreamingStatistics(bytesSent: 1, bytesPerSecond: 2, framesPerSecond: 3, connectedReceivers: nil)
+        #expect(counting.countsBytes)
+        #expect(counting == StreamingStatistics(bytesSent: 1, bytesPerSecond: 2, framesPerSecond: 3))
+    }
+
+    @Test("Statistics differing only in receivers or byte counting compare unequal")
+    func statisticsReceiversEquality() {
+        let base = StreamingStatistics(
+            bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 1, countsBytes: false)
+        #expect(
+            base
+                == StreamingStatistics(
+                    bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 1, countsBytes: false))
+        #expect(
+            base
+                != StreamingStatistics(
+                    bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 2, countsBytes: false))
+        #expect(
+            base
+                != StreamingStatistics(
+                    bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 1, countsBytes: true))
+    }
+
     // MARK: - CapturedAudio.rebased(by:)
 
     @Test("Rebasing moves the PTS onto the session timeline and keeps the sample data")

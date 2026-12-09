@@ -16,8 +16,17 @@ import TingraPlugInKit
 
 /// The kinds of inputs `devices` can list.
 enum DeviceType: String, ExpressibleByArgument, CaseIterable {
+    /// Cameras only.
     case camera
+
+    /// Microphones only.
     case mic
+
+    /// Network feeds only, such as NDI sources a plug-in finds (PLUGINS.md,
+    /// Decision 59).
+    case network
+
+    /// Every kind the listing has a section for.
     case all
 }
 
@@ -32,10 +41,10 @@ enum DeviceType: String, ExpressibleByArgument, CaseIterable {
 /// sink until Ctrl-C / SIGTERM.
 struct Devices: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "List available cameras, microphones, and their IDs."
+        abstract: "List available cameras, microphones, network feeds, and their IDs."
     )
 
-    @Option(help: "Limit the listing to one input type: camera, mic, or all.")
+    @Option(help: "Limit the listing to one input type: camera, mic, network, or all.")
     var type: DeviceType = .all
 
     @Flag(help: "Emit stable identifiers as JSON for scripting.")
@@ -136,6 +145,7 @@ struct Devices: AsyncParsableCommand {
             case .all: return true
             case .camera: return kind == .string(InputKind.camera.rawValue)
             case .mic: return kind == .string(InputKind.microphone.rawValue)
+            case .network: return kind == .string(InputKind.network.rawValue)
             }
         }
     }

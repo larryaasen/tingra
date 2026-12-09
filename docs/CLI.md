@@ -172,7 +172,7 @@ A bundle that embeds its own kit in another form than the CLI's (`embeddedKit`: 
 Lists inputs available for capture (input discovery). Default output is a human readable table; `--json` emits stable identifiers for scripting.
 
 ```
-tingra-cli devices [--type camera|mic|all] [--json] [--watch] [--safe-mode]
+tingra-cli devices [--type camera|mic|network|all] [--json] [--watch] [--safe-mode]
 ```
 
 Example output:
@@ -184,7 +184,11 @@ CAMERAS
 MICROPHONES
   0  MacBook Pro Microphone        (id: BuiltInMicrophoneDevice)
   1  Shure MV7                     (id: AppleUSBAudioEngine:Shure:MV7)
+NETWORK
+  0  STUDIO-MAC (Camera 2)         (id: ndi:STUDIO-MAC (Camera 2))
 ```
+
+**NETWORK lists network feeds**, inputs of the `network` kind that a plug-in finds on the local network, such as the NDI sources the NDI plug-in finds (PLUGINS.md, Decision 59). Without such a plug-in the section reads `(none)`. Under `--json` the feeds are the `network` array, an added key beside `cameras` and `microphones`, absent unless `--type` is `network` or `all`, and an empty array when requested and nothing is found. A network feed is never a `--camera` selector: the CLI streams one camera, and a feed-to-destination relay is not built.
 
 Device connection and disconnection is a normal event, not an error; without `--watch`, the engine reports current state at the moment of the call.
 
@@ -202,14 +206,14 @@ tingra-cli stream --url <destination> [--key <stream key>] [options]
 
 | Option | Description |
 | :----- | :---------- |
-| `--url <url>` | RTMP(S) or SRT destination. Examples: `rtmp://live.twitch.tv/app`, `rtmps://a.rtmps.youtube.com/live2`, `srt://host:8890?streamid=...`. Required. **Repeatable** — see "Multiple destinations". |
+| `--url <url>` | A destination on any scheme a loaded output serves: RTMP(S) or SRT built in, or a plug-in's, such as `ndi:`. Examples: `rtmp://live.twitch.tv/app`, `rtmps://a.rtmps.youtube.com/live2`, `srt://host:8890?streamid=...`. Required. **Repeatable** — see "Multiple destinations". |
 | `--key <key>` | Stream key. For RTMP(S) it becomes the publish name; for SRT it is composed into the URL's `streamid` (see the SRT note). **Repeatable**, one per `--url` in the same order. Prefer `--key-env` or `--key-stdin` in scripts. |
 | `--key-env <VAR>` | Read the stream key from an environment variable (keeps it out of shell history and `ps` output). Repeatable, one per `--url`. |
 | `--key-stdin` | Read the stream key from stdin. Single-destination only — stdin yields one value. |
 | `--reconnect <n>` | Reconnection attempts on connection loss (default 3, `0` disables). Applied **per destination**. |
 | `--reconnect-delay <sec>` | Delay between attempts (default 2). |
 
-**RTMP, RTMPS, and SRT all go live** (SRT landed 2026-07-24, roadmap step 8; RTMP/RTMPS from v1). Each resolves to its output provider by URL scheme through the one output registry.
+**RTMP, RTMPS, and SRT all go live** (SRT landed 2026-07-24, roadmap step 8; RTMP/RTMPS from v1). Each resolves to its output provider by URL scheme through the one output registry. **The accepted schemes are the registry's, not a fixed list** (PLUGINS.md, Decision 62): parsing checks only that each `--url` has a scheme, and once plug-ins load the run refuses a scheme no registered output serves with `invalidArgument`, naming the schemes that are served, before resolving inputs, so `--dry-run` refuses it too. `probe` checks the same way.
 
 **Multiple destinations.** Repeat `--url` to put one program on air to several services at once — Twitch and YouTube together, or a backup ingest beside the primary. It is **one stream fanned out to N destination legs**, not N streams: one capture, one composite, one timeline, one `stream.started`, one exit code. Each leg gets its own connection, its own encoder, and its own reconnect budget.
 
@@ -295,7 +299,7 @@ The `--json` status events are bus events on the standard NDJSON stream (EVENTS.
 | :---- | :--- | :----- |
 | `stream.started` | At least one destination connected and published; media is flowing. | `url` (the **first live** destination's), `destinations` (how many went live), `destinationsRejected` (how many were refused), plus the resolved video block (`videoInput`, `videoInputName`, `resolution`, `fps`, `videoCodec`, `videoBitrate`, `keyframeInterval`) and audio block (`audioInput`, `audioInputName`, `audioCodec`, `audioBitrate`, `audioSamplerate`); a disabled side omits its block. |
 | `stream.destination.started` | One destination went live (one per live destination, after `stream.started`). | `destination`, `destinationUrl`. |
-| `stream.stats` | Every `--stats-interval` seconds, **once per live destination**. | `destination`, `destinationUrl`, `elapsed`, `bytesSent`, `bitrate` (bits/second), `fps`. A session with live statistics on (the app's; never the CLI's or the daemon's) emits a window summary instead — first ten seconds after the start, then every interval — where `bitrate` and `fps` are the window's averages and two params are added: `minFps` (the window's lowest) and `window` (the seconds it covers). See EVENTS.md, "Stream statistics: the readout and the log". |
+| `stream.stats` | Every `--stats-interval` seconds, **once per live destination**. | `destination`, `destinationUrl`, `elapsed`, `bytesSent`, `bitrate` (bits/second), `fps`. An output that reports connected receivers (an NDI output, `StreamingStatistics.connectedReceivers`) adds `receivers`; the key is absent for every other. A session with live statistics on (the app's; never the CLI's or the daemon's) emits a window summary instead — first ten seconds after the start, then every interval — where `bitrate` and `fps` are the window's averages and two params are added: `minFps` (the window's lowest) and `window` (the seconds it covers). See EVENTS.md, "Stream statistics: the readout and the log". |
 | `stream.reconnecting` | A reconnect attempt is starting for one destination. | `destination`, `destinationUrl`, `attempt`, `maxAttempts`, `delay`, `reason`. |
 | `stream.reconnected` | A reconnect attempt succeeded for one destination. | `destination`, `destinationUrl`, `attempt`. |
 | `stream.stopped` | The stream ended, however it ended. | `reason`: `stopRequested` (Ctrl-C/SIGTERM), `durationElapsed`, `connectionLost`, or `recordingFailed`. Optional `session`: present only when the caller labelled the session, so a caller running two at once can tell their events apart (the app's record-only session; never set by the CLI). |
@@ -387,7 +391,7 @@ The MCP tool surface is plug-in defined: plug-ins contribute tools to the host's
 
 | Tool | Mirrors | Notes |
 | :--- | :------ | :---- |
-| `devices_list` | `devices --json` | Same identifiers, same JSON shape. |
+| `devices_list` | `devices --json` | Same identifiers, same JSON shape, `network` section and `type: "network"` included. |
 | `probe` | `probe` | Validate URL/key without going live. |
 | `stream_start` | `stream` options | Input schema mirrors the flags (url, key, camera, mic, resolution, bitrate, ...). Returns a session id. |
 | `stream_status` | `--json` status events | Bitrate, fps, and a derived per-leg connection state. `sessionId` optional: omitted addresses the active stream. The session's own `state` is derived from its legs — `idle`, `pending`, `live`, `degraded`, `lost` (MCP.md, "Tool surface"). |

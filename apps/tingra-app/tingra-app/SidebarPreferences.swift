@@ -27,6 +27,10 @@ enum SidebarSection: String, CaseIterable {
     /// The discovered displays.
     case displays
 
+    /// The discovered network feeds a plug-in finds (PLUGINS.md,
+    /// Decision 59).
+    case network
+
     /// The windows the project holds as inputs (ARCHITECTURE.md, "Window
     /// capture").
     case windows
@@ -64,6 +68,7 @@ enum SidebarSection: String, CaseIterable {
         case .shots: "sidebarShots.disclosure"
         case .cameras: "sidebarCameras.disclosure"
         case .displays: "sidebarDisplays.disclosure"
+        case .network: "sidebarNetwork.disclosure"
         case .windows: "sidebarWindows.disclosure"
         case .generators: "sidebarGenerators.disclosure"
         case .media: "sidebarMedia.disclosure"

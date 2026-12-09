@@ -192,11 +192,13 @@ struct SidebarRowTests {
     @Test("destination rows keep panel order and carry the destination's identity")
     @MainActor
     func destinationRowsKeepOrderAndIdentity() {
-        let rows = SidebarRow.rows(destinations: [
-            DestinationEdit(id: ProjectDestinationID(rawValue: "b"), urlText: "rtmp://a.example/live", name: "Twitch"),
-            DestinationEdit(
-                id: ProjectDestinationID(rawValue: "a"), urlText: "rtmps://b.example/live", name: "YouTube"),
-        ])
+        let rows = SidebarRow.rows(
+            destinations: [
+                DestinationEdit(
+                    id: ProjectDestinationID(rawValue: "b"), urlText: "rtmp://a.example/live", name: "Twitch"),
+                DestinationEdit(
+                    id: ProjectDestinationID(rawValue: "a"), urlText: "rtmps://b.example/live", name: "YouTube"),
+            ], servedSchemes: testServedSchemes)
 
         #expect(rows.map(\.id) == ["b", "a"])
         #expect(rows.map(\.name) == ["Twitch", "YouTube"])
@@ -205,9 +207,10 @@ struct SidebarRowTests {
     @Test("an unnamed destination is labeled by its URL")
     @MainActor
     func unnamedDestinationIsLabeledByURL() {
-        let rows = SidebarRow.rows(destinations: [
-            DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "rtmp://a.example/live")
-        ])
+        let rows = SidebarRow.rows(
+            destinations: [
+                DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "rtmp://a.example/live")
+            ], servedSchemes: testServedSchemes)
 
         // The panel's own label rule, reused rather than re-derived, so one
         // destination cannot read as two different things in two places.
@@ -217,7 +220,7 @@ struct SidebarRowTests {
     @Test("a destination with neither name nor URL still has a label")
     @MainActor
     func emptyDestinationStillHasALabel() {
-        let rows = SidebarRow.rows(destinations: [DestinationEdit()])
+        let rows = SidebarRow.rows(destinations: [DestinationEdit()], servedSchemes: testServedSchemes)
 
         // A brand new row is a real row, and a row with no label at all would
         // be a target the operator cannot identify or right-click with intent.
@@ -228,9 +231,11 @@ struct SidebarRowTests {
     @Test("a destination row carries no tally and no check")
     @MainActor
     func destinationRowsAreUnmarked() {
-        let rows = SidebarRow.rows(destinations: [
-            DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "rtmp://a.example/live", name: "Twitch")
-        ])
+        let rows = SidebarRow.rows(
+            destinations: [
+                DestinationEdit(
+                    id: ProjectDestinationID(rawValue: "a"), urlText: "rtmp://a.example/live", name: "Twitch")
+            ], servedSchemes: testServedSchemes)
 
         // Live, reconnecting, rejected, and lost are four states a two-colour
         // lamp would flatten; the streaming panel reports them.
@@ -241,15 +246,17 @@ struct SidebarRowTests {
     @Test("a project with no destinations yields no rows")
     @MainActor
     func noDestinationsYieldsNoRows() {
-        #expect(SidebarRow.rows(destinations: []).isEmpty)
+        #expect(SidebarRow.rows(destinations: [], servedSchemes: testServedSchemes).isEmpty)
     }
 
     @Test("an enabled destination with a streamable URL reads ready")
     @MainActor
     func enabledDestinationWithURLIsReady() {
-        let rows = SidebarRow.rows(destinations: [
-            DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "rtmp://a.example/live", name: "Twitch")
-        ])
+        let rows = SidebarRow.rows(
+            destinations: [
+                DestinationEdit(
+                    id: ProjectDestinationID(rawValue: "a"), urlText: "rtmp://a.example/live", name: "Twitch")
+            ], servedSchemes: testServedSchemes)
 
         #expect(rows.map(\.destinationReadiness) == [.ready])
     }
@@ -257,14 +264,15 @@ struct SidebarRowTests {
     @Test("a destination turned off reads off, even with a streamable URL")
     @MainActor
     func disabledDestinationIsOff() {
-        let rows = SidebarRow.rows(destinations: [
-            DestinationEdit(
-                id: ProjectDestinationID(rawValue: "a"),
-                urlText: "rtmp://a.example/live",
-                name: "Twitch",
-                isEnabled: false
-            )
-        ])
+        let rows = SidebarRow.rows(
+            destinations: [
+                DestinationEdit(
+                    id: ProjectDestinationID(rawValue: "a"),
+                    urlText: "rtmp://a.example/live",
+                    name: "Twitch",
+                    isEnabled: false
+                )
+            ], servedSchemes: testServedSchemes)
 
         // The case that prompted the state: a fully configured destination
         // whose switch was off looked ready while Start Streaming sat gray.
@@ -274,11 +282,13 @@ struct SidebarRowTests {
     @Test("an enabled destination with an empty or unsupported URL reads needs-URL")
     @MainActor
     func enabledDestinationWithoutURLNeedsURL() {
-        let rows = SidebarRow.rows(destinations: [
-            DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "", name: "Twitch"),
-            DestinationEdit(id: ProjectDestinationID(rawValue: "b"), urlText: "https://b.example/live", name: "Web"),
-            DestinationEdit(id: ProjectDestinationID(rawValue: "c"), urlText: "rtm", name: "Typo"),
-        ])
+        let rows = SidebarRow.rows(
+            destinations: [
+                DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "", name: "Twitch"),
+                DestinationEdit(
+                    id: ProjectDestinationID(rawValue: "b"), urlText: "https://b.example/live", name: "Web"),
+                DestinationEdit(id: ProjectDestinationID(rawValue: "c"), urlText: "rtm", name: "Typo"),
+            ], servedSchemes: testServedSchemes)
 
         #expect(rows.map(\.destinationReadiness) == [.needsURL, .needsURL, .needsURL])
     }
@@ -286,9 +296,10 @@ struct SidebarRowTests {
     @Test("off wins over a missing URL")
     @MainActor
     func offWinsOverMissingURL() {
-        let rows = SidebarRow.rows(destinations: [
-            DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "", name: "Twitch", isEnabled: false)
-        ])
+        let rows = SidebarRow.rows(
+            destinations: [
+                DestinationEdit(id: ProjectDestinationID(rawValue: "a"), urlText: "", name: "Twitch", isEnabled: false)
+            ], servedSchemes: testServedSchemes)
 
         // The switch is the operator's own decision and the first thing to
         // change; the missing URL shows once it is back on.
@@ -305,11 +316,13 @@ struct SidebarRowTests {
             DestinationEdit(id: ProjectDestinationID(rawValue: "d"), urlText: "rtmps://d.example/app"),
         ]
 
-        let rows = SidebarRow.rows(destinations: destinations)
+        let rows = SidebarRow.rows(destinations: destinations, servedSchemes: testServedSchemes)
 
         // The sidebar and the Start control must agree on which destinations
         // count, or one of them is lying.
-        #expect(rows.map { $0.destinationReadiness == .ready } == destinations.map(\.isStreamable))
+        #expect(
+            rows.map { $0.destinationReadiness == .ready }
+                == destinations.map { $0.isStreamable(servedSchemes: testServedSchemes) })
     }
 
     @Test("rows outside the destination section carry no readiness")

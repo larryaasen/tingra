@@ -147,11 +147,58 @@ final class EngineModel {
     /// A snapshot of the live stream's delivery counters, which the panel
     /// shows beside the Live label.
     struct StreamStats: Equatable {
-        /// The current send bitrate in kilobits per second.
+        /// The current send bitrate in kilobits per second; zero, and not
+        /// shown, when ``countsBytes`` is false.
         let bitrateKbps: Int
 
         /// The current delivered frame rate.
         let fps: Int
+
+        /// How many receivers are connected, for an output that is pulled
+        /// from rather than pushing to a server; nil for one with no such idea
+        /// (`StreamingStatistics.connectedReceivers`, PLUGINS.md, Decision
+        /// 62).
+        let receivers: Int?
+
+        /// Whether the output measures the bytes it sends. One that does not
+        /// is judged on its frame rate alone (``StreamHealth``) and shows its
+        /// receivers in place of a bitrate.
+        let countsBytes: Bool
+
+        /// Creates a snapshot.
+        ///
+        /// - Parameters:
+        ///   - bitrateKbps: The send bitrate in kilobits per second.
+        ///   - fps: The delivered frame rate.
+        ///   - receivers: Connected receivers, or nil (the default).
+        ///   - countsBytes: Whether the bitrate is measured (default: yes).
+        init(bitrateKbps: Int, fps: Int, receivers: Int? = nil, countsBytes: Bool = true) {
+            self.bitrateKbps = bitrateKbps
+            self.fps = fps
+            self.receivers = receivers
+            self.countsBytes = countsBytes
+        }
+
+        /// The figures as the panel and the Live tooltip show them:
+        /// `6000 kbps · 30 fps`, with the receivers after the bitrate when
+        /// the output reports them, and in its place when it counts no
+        /// bytes (`2 receivers · 60 fps`).
+        var figures: String {
+            var parts: [String] = []
+            if countsBytes {
+                parts.append("\(bitrateKbps) kbps")
+            }
+            if let receivers {
+                parts.append(
+                    String(
+                        localized: "\(receivers) receivers",
+                        comment:
+                            "Stream figures: how many receivers are connected to an output that is pulled from rather than pushing"
+                    ))
+            }
+            parts.append("\(fps) fps")
+            return parts.joined(separator: " · ")
+        }
     }
 
     /// How often the app's stream writes `stream.stats` to the log, in
@@ -191,6 +238,10 @@ final class EngineModel {
     /// discovered (ARCHITECTURE.md, "Window capture").
     var windowInputs: [InputChoice] = []
 
+    /// The discovered network feeds, the inputs a plug-in finds on the local network,
+    /// for the sidebar's Network section (PLUGINS.md, Decision 59).
+    var networkInputs: [InputChoice] = []
+
     /// Every discovered input that produces **audio**, seeding the mixer's
     /// channel strips. Filtered on ``Input/media``, so an audio generator
     /// qualifies (ARCHITECTURE.md, "The `Input` media capability").
@@ -226,6 +277,15 @@ final class EngineModel {
     /// made at gesture rate reach the input in order and a stale value is
     /// never applied last.
     @ObservationIgnored var inputParameterApplyTask: Task<Void, Never>?
+
+    /// The tally last handed to each input through `Input.setTally`, absent
+    /// for an unlit one, so only a change is delivered (PLUGINS.md, Decision
+    /// 63). Never drawn, so not observed.
+    @ObservationIgnored var deliveredInputTallies: [InputID: InputTally] = [:]
+
+    /// The last delivery of tally changes, chained so the lamps change in
+    /// the order the program did.
+    @ObservationIgnored var inputTallyTask: Task<Void, Never>?
 
     /// The mixer's channel strips (GLOSSARY.md, "Channel strip"): the active
     /// preset's authored audio channels merged with live discovery
@@ -300,10 +360,18 @@ final class EngineModel {
     /// (DESTINATIONS.md, "Destination templates").
     private(set) var destinationTemplates: [DestinationTemplate] = []
 
+    /// The lowercase URL schemes the registered streaming outputs serve,
+    /// snapshotted at boot with the templates: what makes a destination
+    /// streamable, in place of a fixed list, so a plug-in's scheme
+    /// counts as soon as its provider registers (PLUGINS.md, Decision 62).
+    /// Empty until the engine boots, so nothing reads as streamable before
+    /// any output could stream it.
+    private(set) var servedSchemes: Set<String> = []
+
     /// Whether at least one destination is ready to stream — what the Start
     /// control enables on.
     var hasStreamableDestination: Bool {
-        destinations.contains(where: \.isStreamable)
+        destinations.contains { $0.isStreamable(servedSchemes: servedSchemes) }
     }
 
     /// The live streaming status, driven entirely by the `stream.*` events on
@@ -1329,6 +1397,7 @@ final class EngineModel {
         // filled before the compositor starts below.
         videoEffectProviders.fill(with: videoProviders)
         destinationTemplates = await outputs.destinationTemplates
+        servedSchemes = Set(await outputs.servedSchemes)
         fillMonitorOverlayCatalog(with: await monitorOverlayRegistry.allProviders)
 
         await readDeviceLists()

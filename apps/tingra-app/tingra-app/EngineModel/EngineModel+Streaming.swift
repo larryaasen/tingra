@@ -33,7 +33,9 @@ extension EngineModel {
     ) async {
         let record = liveStreamRecord.read()
         liveStreamRecord.remove()
-        switch StreamResumeOffer.decide(record: record, projectURL: projectURL, destinations: destinations) {
+        switch StreamResumeOffer.decide(
+            record: record, projectURL: projectURL, destinations: destinations, servedSchemes: servedSchemes)
+        {
         case .none:
             break
         case .skip(let reason):
@@ -64,11 +66,12 @@ extension EngineModel {
     ///   streamable one, as a resume names (``offerStreamResume(ask:)``).
     func startStreaming(only: Set<ProjectDestinationID>?) async {
         guard streamSession == nil else { return }
-        let streamable = DestinationEdit.streamable(in: destinations, only: only)
+        let streamable = DestinationEdit.streamable(in: destinations, servedSchemes: servedSchemes, only: only)
         guard !streamable.isEmpty else {
             streamStatus = .error(
                 String(
-                    localized: "Add a destination with an rtmp://, rtmps://, or srt:// URL, then start again.",
+                    localized:
+                        "Add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, then start again.",
                     comment: "Stream error shown when no destination is enabled and has a usable URL"
                 )
             )
@@ -83,15 +86,9 @@ extension EngineModel {
         var legs: [StreamSession.DestinationLeg] = []
         for destination in streamable {
             guard let url = destination.url, let scheme = url.scheme?.lowercased() else { continue }
-            guard let provider = await outputs.provider(forScheme: scheme) else {
-                streamStatus = .error(
-                    String(
-                        localized: "No streaming output serves \(scheme) destinations. Use rtmp, rtmps, or srt.",
-                        comment: "Stream error when a destination's URL scheme has no registered output"
-                    )
-                )
-                return
-            }
+            // `streamable` holds only served schemes, so this is the
+            // registry being asked for the provider it already reported.
+            guard let provider = await outputs.provider(forScheme: scheme) else { continue }
             // The key comes from secure storage, filed under the destination
             // id; a read error is reported there and reads as no key.
             let key = storedStreamKey(for: destination.id) ?? ""
@@ -254,7 +251,9 @@ extension EngineModel {
             // Bytes per second arrive from the service; the panel shows kbps.
             perDestination[id] = StreamStats(
                 bitrateKbps: reading.statistics.bytesPerSecond * 8 / 1000,
-                fps: reading.statistics.framesPerSecond
+                fps: reading.statistics.framesPerSecond,
+                receivers: reading.statistics.connectedReceivers,
+                countsBytes: reading.statistics.countsBytes
             )
         }
         let firstLive = destinationOrder.first { destinationStates[$0] == .live }
@@ -289,7 +288,7 @@ extension EngineModel {
                 LiveStreamRecord.Contents(
                     project: projectURL,
                     destinations: StreamResumeOffer.liveDestinationIDs(
-                        of: destinations, states: destinationStates),
+                        of: destinations, servedSchemes: servedSchemes, states: destinationStates),
                     wentLive: event.date))
             recordStreamStarted(at: event.date)
         case "stream.destination.started":
@@ -359,7 +358,9 @@ extension EngineModel {
     /// - Parameter date: When the session reported going on air.
     private func recordStreamStarted(at date: Date) {
         guard !isRemovingData else { return }
-        let onAir = destinations.filter { $0.isStreamable && destinationStates[$0.id] != .rejected }
+        let onAir = destinations.filter {
+            $0.isStreamable(servedSchemes: servedSchemes) && destinationStates[$0.id] != .rejected
+        }
         streamHistory.begin(
             destinations: onAir.map(\.displayName),
             width: format.width,
