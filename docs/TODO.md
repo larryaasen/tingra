@@ -276,19 +276,27 @@ are the checks still open from those, pointing at their records there.
     loader; NDI's own virtual input is the stopgap the capture plug-in
     already sees as a camera. *Designed 2026-12-07 as Decisions 58–66
     (PLUGINS.md, "NDI, the first out-of-repo plug-in: the design"),
-    still awaiting approval; the spike comes first and is open. This
+    approved 2026-12-10 with 58 and 66 as amended 2026-12-09; the spike
+    comes first and is open. This
     repo's pre-spike slice of work-list item 1, plus the kit and app half
     of tally (Decision 63), is built 2026-12-08 (PLUGINS.md, "NDI: this
     repo's pre-spike slice as built"); no plug-in code exists yet.*
-    - [ ] Larry: read the License Agreement in the NDI SDK download before
-      the plug-in's repo is made, to settle whether it can be public.
+    - [ ] Larry: confirm the purpose given to NDI when the SDK was
+      downloaded covers Tingra's use, since the license limits the SDK to
+      it (PLUGINS.md, "What NDI's license asks", §3j).
+    - [ ] Ask NDI: does MIT for the plug-in's own code plus NDI's §3d terms
+      in its license meet §3d for a free plug-in that ships no NDI binary;
+      and does the 30-minute trial timeout in NDI's documentation apply to
+      the standard SDK on macOS.
     - [ ] The spike, all eleven rows (PLUGINS.md's table): needs the NDI
-      SDK installed and a second Mac sending NDI.
+      SDK installed (headers), NDI's runtime (`brew install --cask
+      libndi`), and a second Mac sending NDI.
     - [ ] After spike rows 2 and 3: add `NSBonjourServices` (`_ndi._tcp`)
       to Tingra.app and the local network key to `tingra-cli`'s embedded
       Info.plist, if macOS needs them (Decision 65).
-    - [ ] The plug-in's repo: discovery and the input, then the output,
-      then the input's use of `setTally` (work-list items 2–4).
+    - [ ] The plug-in's repo, `larryaasen/tingra-network-video` (Tingra
+      Network Video): discovery and the input, then the output, then the
+      input's use of `setTally` (work-list items 2–4).
     - [ ] When the input is built: CLOCK.md's "Clocks that are not the
       master clock" gains a row for NDI's sender `timestamp`/`timecode`.
   - [ ] **Plug-ins Phase 5, the plug-in gallery** (PLUGINS.md, "Phase 5 —
