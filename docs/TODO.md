@@ -274,10 +274,10 @@ are the checks still open from those, pointing at their records there.
   - [ ] **NDI as an external plug-in bundle**, outside this repo, importing
     the closed-source SDK: an NDI input and an NDI output. Waits on the
     loader; NDI's own virtual input is the stopgap the capture plug-in
-    already sees as a camera. *Designed 2026-12-07 as Decisions 58–66
-    (PLUGINS.md, "NDI, the first out-of-repo plug-in: the design"),
-    approved 2026-12-10 with 58 and 66 as amended 2026-12-09; the spike
-    comes first and is open. This
+    already sees as a camera. *Designed 2026-12-07 as Decisions 58–66,
+    plus 67 from the spike (PLUGINS.md, "NDI, the first out-of-repo
+    plug-in: the design"), all approved 2026-12-10, with 58 and 66 as
+    amended 2026-12-09, and 68 and 69, approved 2026-12-13; the spike is partly run and open. This
     repo's pre-spike slice of work-list item 1, plus the kit and app half
     of tally (Decision 63), is built 2026-12-08 (PLUGINS.md, "NDI: this
     repo's pre-spike slice as built"); no plug-in code exists yet.*
@@ -288,9 +288,13 @@ are the checks still open from those, pointing at their records there.
       in its license meet §3d for a free plug-in that ships no NDI binary;
       and does the 30-minute trial timeout in NDI's documentation apply to
       the standard SDK on macOS.
-    - [ ] The spike, all eleven rows (PLUGINS.md's table): needs the NDI
-      SDK installed (headers), NDI's runtime (`brew install --cask
-      libndi`), and a second Mac sending NDI.
+    - [ ] The spike's open rows (PLUGINS.md, "NDI: spike findings, one
+      Mac"): 2 needs Don't Allow tried, and a finder made before Allow
+      watched after it; 9, and the remote halves of 1–5 and 7, need a
+      second Mac sending NDI. Row 10 is done (Decision 68).
+    - [ ] Find how the plug-in can tell a refused Local Network permission
+      from a network with no sources, since NDI's finder reports both as
+      an empty list (Decision 65's `error` event depends on it).
     - [ ] After spike rows 2 and 3: add `NSBonjourServices` (`_ndi._tcp`)
       to Tingra.app and the local network key to `tingra-cli`'s embedded
       Info.plist, if macOS needs them (Decision 65).

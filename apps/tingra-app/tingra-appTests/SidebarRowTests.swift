@@ -53,6 +53,30 @@ struct SidebarRowTests {
         ]
     }
 
+    // MARK: Long names
+
+    @Test("a network feed's long name keeps its end, where the feed's own name is, and a camera's keeps its start")
+    func networkRowsKeepTheEndOfTheirName() {
+        let choices = [
+            Self.choice("feed:STUDIO (Camera 1)", "STUDIO (Camera 1)", .network),
+            Self.choice("cam", "FaceTime HD Camera", .camera),
+        ]
+
+        let network = SidebarRow.rows(from: choices, ofKind: .network, onProgram: [], onPreview: [])
+        let cameras = SidebarRow.rows(from: choices, ofKind: .camera, onProgram: [], onPreview: [])
+
+        #expect(network.map(\.keepsNameEnd) == [true])
+        #expect(cameras.map(\.keepsNameEnd) == [false])
+    }
+
+    @Test("rows that differ only in which end of the name they keep are not equal")
+    func keepsNameEndTakesPartInEquality() {
+        let row = SidebarRow(id: "feed", name: "STUDIO (Camera 1)", tally: .idle, keepsNameEnd: true)
+
+        #expect(row == SidebarRow(id: "feed", name: "STUDIO (Camera 1)", tally: .idle, keepsNameEnd: true))
+        #expect(row != SidebarRow(id: "feed", name: "STUDIO (Camera 1)", tally: .idle))
+    }
+
     // MARK: Shot rows
 
     @Test("a shot on program reads on air, and the staged shot reads staged")

@@ -78,6 +78,14 @@ struct SidebarRow: Identifiable, Equatable {
     /// amendment of 2026-11-07).
     let isOnMixer: Bool
 
+    /// Whether a name too long for its row is cut at its start rather than
+    /// its end — true for a network feed alone.
+    ///
+    /// A network feed's name opens with the sending computer's and closes
+    /// with the feed's own, so cutting the end would leave every feed from
+    /// one computer reading the same.
+    let keepsNameEnd: Bool
+
     /// Whether a destination contributes a leg to the next stream — the
     /// sidebar's reading of ``DestinationEdit/isStreamable(servedSchemes:)``,
     /// split by the reason it is not.
@@ -113,13 +121,16 @@ struct SidebarRow: Identifiable, Equatable {
     ///     which is every section but the destinations).
     ///   - isOnMixer: Whether an audio row's input has a strip on the mixer
     ///     (default no, which is every section but the audio inputs).
+    ///   - keepsNameEnd: Whether a long name is cut at its start (default
+    ///     no, which is every section but the network feeds).
     init(
         id: String,
         name: String,
         tally: MultiviewTile.Tally?,
         isCurrent: Bool = false,
         destinationReadiness: DestinationReadiness? = nil,
-        isOnMixer: Bool = false
+        isOnMixer: Bool = false,
+        keepsNameEnd: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -127,6 +138,7 @@ struct SidebarRow: Identifiable, Equatable {
         self.isCurrent = isCurrent
         self.destinationReadiness = destinationReadiness
         self.isOnMixer = isOnMixer
+        self.keepsNameEnd = keepsNameEnd
     }
 
     /// The rows for the active preset's **authored** shots, in switcher order.
@@ -187,7 +199,9 @@ struct SidebarRow: Identifiable, Equatable {
             onProgram: onProgram,
             onPreview: onPreview
         )
-        .map { SidebarRow(id: $0.id.rawValue, name: $0.name, tally: $0.tally) }
+        .map {
+            SidebarRow(id: $0.id.rawValue, name: $0.name, tally: $0.tally, keepsNameEnd: kind == .network)
+        }
     }
 
     /// The rows for one **kind** of discovered input, without a tally — the

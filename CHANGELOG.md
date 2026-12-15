@@ -28,6 +28,7 @@
 - app: You can now give a destination any URL scheme a loaded output plug-in serves, such as ndi.
 - app: An output that counts no bytes, such as NDI, now shows its receivers and stalls only when frames stop.
 - app: Tingra's Local Network prompt now says why it is asked, and its permission prompts are localized.
+- app: A long network feed name in the sidebar now keeps the feed's own name in view.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.

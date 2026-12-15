@@ -553,7 +553,8 @@ struct LeadingSidebar: View {
     /// The display section over another kind, and deliberately so: a
     /// network feed is discovered as a display is and produces picture the
     /// same way. Its row shows the feed's full network name, the way the
-    /// sending tools show it. Listing a feed connects to nothing; it is
+    /// sending tools show it, cut at the start when it does not fit
+    /// (``SidebarRow/keepsNameEnd``). Listing a feed connects to nothing; it is
     /// received only once a shot shows it.
     ///
     /// An empty section says "found" rather than "connected": nothing listed
@@ -1234,6 +1235,7 @@ struct LeadingSidebar: View {
                 // the full text stays reachable as a help tag.
                 Text(verbatim: row.name)
                     .lineLimit(1)
+                    .truncationMode(row.keepsNameEnd ? .head : .tail)
                     .foregroundStyle(row.destinationReadiness == .off ? .secondary : .primary)
                     .help(nameHelp(row))
             } icon: {
