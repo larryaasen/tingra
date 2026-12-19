@@ -29,6 +29,10 @@
 - app: An output that counts no bytes, such as NDI, now shows its receivers and stalls only when frames stop.
 - app: Tingra's Local Network prompt now says why it is asked, and its permission prompts are localized.
 - app: A long network feed name in the sidebar now keeps the feed's own name in view.
+- app: Fixed a crash when your monitor device reconnects but is not ready to play sound yet.
+- app: You can now put a network feed's sound on the mixer from its sidebar row or the Add Channel menu.
+- app: Fixed dragging sidebar camera, display, network, and media rows onto the Shots and Mixer panels.
+- app: The mixer's Add Channel menu now lists applications under Audio Inputs, as the sidebar does.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.

@@ -69,6 +69,35 @@ struct SidebarRowTests {
         #expect(cameras.map(\.keepsNameEnd) == [false])
     }
 
+    // MARK: Sound beside picture
+
+    @Test("a network feed with a strip carries the on-the-mixer mark, and one without does not")
+    func networkRowsCarryTheMixerMark() {
+        let choices = [
+            Self.choice("feed:STUDIO (Camera 1)", "STUDIO (Camera 1)", .network),
+            Self.choice("feed:STUDIO (Camera 2)", "STUDIO (Camera 2)", .network),
+        ]
+
+        let rows = SidebarRow.rows(
+            from: choices,
+            ofKind: .network,
+            onProgram: [],
+            onPreview: [],
+            onMixer: [Self.input("feed:STUDIO (Camera 1)")]
+        )
+
+        #expect(rows.map(\.isOnMixer) == [true, false])
+        // The mark is beside the tally, not instead of it.
+        #expect(rows.map(\.tally) == [.idle, .idle])
+    }
+
+    @Test("a staging row carries no mixer mark unless the section passes the strips")
+    func stagingRowsDefaultToNoMixerMark() {
+        let rows = SidebarRow.rows(from: Self.videoChoices, ofKind: .camera, onProgram: [], onPreview: [])
+
+        #expect(rows.map(\.isOnMixer) == [false])
+    }
+
     @Test("rows that differ only in which end of the name they keep are not equal")
     func keepsNameEndTakesPartInEquality() {
         let row = SidebarRow(id: "feed", name: "STUDIO (Camera 1)", tally: .idle, keepsNameEnd: true)

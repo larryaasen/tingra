@@ -7,6 +7,8 @@
 //  SPDX-License-Identifier: MIT
 //
 
+import AVFoundation
+import CTingraPlayerStart
 import CoreAudio
 import Testing
 
@@ -69,6 +71,47 @@ struct PrivateAggregateTests {
         // real device visible rather than hiding it.
         #expect(!AVAudioEngineMonitor.isPrivateComposition([privateKey: "yes"]))
         #expect(!AVAudioEngineMonitor.isPrivateComposition([:]))
+    }
+}
+
+/// These reach AVFAudio's raise without audio hardware: a player attached to
+/// no engine raises the same kind of exception as a device that runs no I/O
+/// cycle. Each would end the test process if the exception escaped.
+@Suite("Player start")
+struct PlayerStartTests {
+    @Test("a player AVFAudio raises for returns an error carrying the reason")
+    func raisedExceptionIsReturned() {
+        let error = #expect(throws: (any Error).self) {
+            try CTingraPlayerStart.startPlayer(AVAudioPlayerNode())
+        }
+        #expect(error?.localizedDescription.contains("_engine != nil") == true)
+    }
+
+    @Test("the start used before macOS 27 returns a raised exception as an error too")
+    func raisedExceptionIsReturnedBeforeMacOS27() {
+        let error = #expect(throws: (any Error).self) {
+            try CTingraPlayerStart.startPlayerCatchingExceptions(AVAudioPlayerNode())
+        }
+        #expect(error?.localizedDescription.contains("_engine != nil") == true)
+    }
+
+    @Test("a player whose engine is not running returns an error from either start")
+    func stoppedEngineIsReported() {
+        let engine = AVAudioEngine()
+        let player = AVAudioPlayerNode()
+        engine.attach(player)
+        #expect(throws: (any Error).self) { try CTingraPlayerStart.startPlayer(player) }
+        #expect(throws: (any Error).self) { try CTingraPlayerStart.startPlayerCatchingExceptions(player) }
+        #expect(!player.isPlaying)
+    }
+
+    @Test("a reason never ends in a period, so it reads inside the monitor's own message")
+    func reasonHasNoClosingPeriod() {
+        let engine = AVAudioEngine()
+        let player = AVAudioPlayerNode()
+        engine.attach(player)
+        let error = #expect(throws: (any Error).self) { try CTingraPlayerStart.startPlayer(player) }
+        #expect(error?.localizedDescription.hasSuffix(".") == false)
     }
 }
 

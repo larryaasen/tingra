@@ -302,7 +302,7 @@ a guest who calls in. Cares most about sound, and edits the recording after.
 | Turn down the mics nobody is speaking into (automixer) | ❌ | Not on record |
 | Listen to one mic alone (solo) | ❌ | Planned: solo as pre-fade listen |
 | Line up sound with slow cameras (sync offset) | ❌ | Planned: designed in CLOCK.md, not built |
-| Sound that follows the shot | 🟡 | Audio follows video works for a video file's sound; it keys on the strip's own input, so turned on for a mic it silences it. Tying a mic to its host's camera is a planned slice |
+| Sound that follows the shot | 🟡 | Audio follows video works for a video file's or a network feed's sound; it keys on the strip's own input, so turned on for a mic it silences it. Tying a mic to its host's camera is a planned slice |
 | Cut to whoever is talking, on its own | ❌ | Not on record |
 | A remote guest calling in | ❌ | No call-in path; WHIP/WHEP waits on `RTCHaishinKit` |
 | A track per mic in the recording | ❌ | The recording holds the stereo program mix only |

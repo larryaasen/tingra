@@ -29,13 +29,18 @@ let package = Package(
         .package(path: "../TingraPlugInKit"),
     ],
     targets: [
+        // A tiny Objective-C shim that starts a player node and returns an
+        // error where AVFAudio raises an exception, which Swift cannot catch
+        // (see ARCHITECTURE.md, "The monitor path").
+        .target(name: "CTingraPlayerStart"),
         .target(
             name: "TingraAudio",
             dependencies: [
+                "CTingraPlayerStart",
                 .product(name: "TingraEventBus", package: "TingraEventBus"),
                 .product(name: "TingraPlugInKit", package: "TingraPlugInKit"),
             ]
         ),
-        .testTarget(name: "TingraAudioTests", dependencies: ["TingraAudio"]),
+        .testTarget(name: "TingraAudioTests", dependencies: ["CTingraPlayerStart", "TingraAudio"]),
     ]
 )

@@ -69,8 +69,8 @@ struct SidebarRow: Identifiable, Equatable {
     /// but it now says which state it is in.
     let destinationReadiness: DestinationReadiness?
 
-    /// Whether an audio row's input has a channel strip on the mixer — false
-    /// for every row that is not an audio input.
+    /// Whether a row's input has a channel strip on the mixer — false for
+    /// every row whose input produces no sound.
     ///
     /// A separate mark beside the tally, not a tally state: the tally answers
     /// "is this feeding the program", and a muted strip is on the mixer
@@ -119,8 +119,8 @@ struct SidebarRow: Identifiable, Equatable {
     ///     no, which is every section but the presets).
     ///   - destinationReadiness: A destination row's readiness (default nil,
     ///     which is every section but the destinations).
-    ///   - isOnMixer: Whether an audio row's input has a strip on the mixer
-    ///     (default no, which is every section but the audio inputs).
+    ///   - isOnMixer: Whether the row's input has a strip on the mixer
+    ///     (default no, which is every row whose input has no sound).
     ///   - keepsNameEnd: Whether a long name is cut at its start (default
     ///     no, which is every section but the network feeds).
     init(
@@ -187,12 +187,17 @@ struct SidebarRow: Identifiable, Equatable {
     ///   - kind: The device kind this section lists.
     ///   - onProgram: The inputs contributing to program.
     ///   - onPreview: The inputs contributing to the staged shot.
+    ///   - onMixer: The inputs with a channel strip, whose rows carry the
+    ///     on-the-mixer mark (default none): a network feed or a video file
+    ///     has sound beside its picture, and its row says when that sound is
+    ///     on the mixer, as an audio row does.
     /// - Returns: One row per matching input, in the given order.
     static func rows(
         from choices: [EngineModel.InputChoice],
         ofKind kind: InputKind,
         onProgram: Set<InputID>,
-        onPreview: Set<InputID>
+        onPreview: Set<InputID>,
+        onMixer: Set<InputID> = []
     ) -> [SidebarRow] {
         MultiviewTile.tiles(
             inputs: choices.filter { $0.kind == kind },
@@ -200,7 +205,13 @@ struct SidebarRow: Identifiable, Equatable {
             onPreview: onPreview
         )
         .map {
-            SidebarRow(id: $0.id.rawValue, name: $0.name, tally: $0.tally, keepsNameEnd: kind == .network)
+            SidebarRow(
+                id: $0.id.rawValue,
+                name: $0.name,
+                tally: $0.tally,
+                isOnMixer: onMixer.contains($0.id),
+                keepsNameEnd: kind == .network
+            )
         }
     }
 
