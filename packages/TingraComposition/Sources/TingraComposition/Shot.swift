@@ -182,9 +182,9 @@ public struct Shot: Sendable, Equatable, Codable, Identifiable {
     }
 }
 
-/// A straight (non-premultiplied) RGBA background color in `0`...`1`
-/// components — the fill the compositor clears the program frame to before
-/// drawing the layer tree.
+/// A straight (non-premultiplied) sRGB background color with alpha, in
+/// `0`...`1` components — the fill the compositor clears the program frame
+/// to before drawing the layer tree.
 public struct BackgroundColor: Sendable, Equatable, Codable {
     /// The red component, `0`...`1`.
     public let red: Double

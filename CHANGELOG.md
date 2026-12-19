@@ -33,6 +33,8 @@
 - app: You can now put a network feed's sound on the mixer from its sidebar row or the Add Channel menu.
 - app: Fixed dragging sidebar camera, display, network, and media rows onto the Shots and Mixer panels.
 - app: The mixer's Add Channel menu now lists applications under Audio Inputs, as the sidebar does.
+- app: Fixed the program looking brighter than its inputs in streams, recordings, monitors, and snapshots.
+- app: Fixed the picture jumping brighter as a fade to black begins.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.
@@ -55,6 +57,7 @@
 - engine: Added receivers to the stream.stats event, for an output that reports them.
 - repo: Documented the NDI input as built, and how a network sender's clock stays out of timestamps.
 - repo: Added the rule for where NDI may be named: never in Tingra.app, elsewhere only as an example.
+- engine: The shot renderer now writes program frames in the color space their BT.709 tags name.
 
 # 0.2.1 11/25/2026
 
