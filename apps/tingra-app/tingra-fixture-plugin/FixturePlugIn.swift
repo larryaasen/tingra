@@ -8,6 +8,7 @@
 //
 
 import CoreImage
+import Synchronization
 import TingraEventBus
 import TingraPlugInKit
 
@@ -28,6 +29,13 @@ final class FixturePlugIn: BundledPlugIn {
     /// The display name.
     let name = "Fixture"
 
+    /// The plug-in's one setting, which the app draws a pane for (PLUGINS.md,
+    /// Decision 72).
+    let parameters = [Parameter(key: "isLoud", name: "Loud", defaultIsOn: false)]
+
+    /// The host's bus, once activated.
+    private let eventBus = Mutex<EventBus?>(nil)
+
     /// Creates the plug-in; the loader calls this once.
     init() {}
 
@@ -36,7 +44,14 @@ final class FixturePlugIn: BundledPlugIn {
     func activate(in context: PlugInContext) async throws {
         try await context.inputs.register(FixtureInput())
         try await context.monitorOverlays.register(FixtureOverlayProvider())
+        eventBus.withLock { $0 = context.eventBus }
         context.eventBus.trace("fixture.activated", domain: .plugIn, params: ["id": .string(id.rawValue)])
+    }
+
+    /// Reports the setting it was handed, on the host's own bus.
+    func setParameters(_ parameters: [String: JSONValue]) async {
+        let isLoud = self.parameters.first?.isOn(in: parameters) ?? false
+        eventBus.withLock { $0 }?.trace("fixture.settings", domain: .plugIn, params: ["isLoud": .bool(isLoud)])
     }
 }
 

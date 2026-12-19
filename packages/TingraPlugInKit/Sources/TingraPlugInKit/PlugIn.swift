@@ -147,6 +147,12 @@ public struct PlugInContext: Sendable {
 /// and register through the same registries. In the CLI era, bundled
 /// plug-ins are compiled in but register through the same code path the
 /// external bundle loader will use.
+///
+/// A plug-in may declare settings of its own, apart from those of what it
+/// registers, as ``parameters``. A host with a settings window draws a pane
+/// for them, stores the values for the operator rather than the project, and
+/// hands them back through ``setParameters(_:)`` (PLUGINS.md, Decision 71).
+/// Both default to nothing.
 public protocol PlugIn: Sendable {
     /// The plug-in's stable identifier, also its event domain.
     var id: PlugInID { get }
@@ -162,4 +168,39 @@ public protocol PlugIn: Sendable {
     /// normally — a plug-in must never take down the host (the
     /// never-crash rule).
     func activate(in context: PlugInContext) async throws
+
+    /// The plug-in's own settings, in display order. A host reads them once,
+    /// after ``activate(in:)`` returns, so a plug-in whose settings depend on
+    /// what activation found may leave them empty until then. Empty by
+    /// default, and a host then draws no pane.
+    ///
+    /// Declared here rather than by refining ``ParameterDescribing``: a
+    /// protocol built with Library Evolution cannot gain a base protocol
+    /// without breaking the plug-ins already built against it.
+    var parameters: [Parameter] { get }
+
+    /// Applies the values of the settings the plug-in declares, keyed by
+    /// ``Parameter/key``, live.
+    ///
+    /// A host that keeps plug-in settings calls it once after
+    /// ``activate(in:)`` with the stored values, which may be none, and again
+    /// with the whole payload on every change, one call at a time. A host
+    /// that keeps none (the CLI, the daemon) never calls it, so a plug-in
+    /// runs on its declared defaults until told otherwise.
+    ///
+    /// Keys the payload omits take their declared defaults
+    /// (``Parameter/value(in:)``), and a key the plug-in does not declare is
+    /// ignored. The default does nothing.
+    ///
+    /// - Parameter parameters: The parameter payload.
+    func setParameters(_ parameters: [String: JSONValue]) async
+}
+
+extension PlugIn {
+    /// By default a plug-in has no settings of its own.
+    public var parameters: [Parameter] { [] }
+
+    /// By default a plug-in has no settings to take, matching the empty
+    /// ``parameters`` it declares.
+    public func setParameters(_ parameters: [String: JSONValue]) async {}
 }

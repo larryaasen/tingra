@@ -28,13 +28,14 @@
 - app: You can now give a destination any URL scheme a loaded output plug-in serves, such as ndi.
 - app: An output that counts no bytes, such as NDI, now shows its receivers and stalls only when frames stop.
 - app: Tingra's Local Network prompt now says why it is asked, and its permission prompts are localized.
-- app: A long network feed name in the sidebar now keeps the feed's own name in view.
 - app: Fixed a crash when your monitor device reconnects but is not ready to play sound yet.
 - app: You can now put a network feed's sound on the mixer from its sidebar row or the Add Channel menu.
 - app: Fixed dragging sidebar camera, display, network, and media rows onto the Shots and Mixer panels.
 - app: The mixer's Add Channel menu now lists applications under Audio Inputs, as the sidebar does.
 - app: Fixed the program looking brighter than its inputs in streams, recordings, monitors, and snapshots.
 - app: Fixed the picture jumping brighter as a fade to black begins.
+- sdk: You can now give a plug-in settings of its own, and Tingra.app draws a pane for them.
+- app: You can now change a loaded plug-in's own settings in Settings > Plug-in Settings, saved on this Mac.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.

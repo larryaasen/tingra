@@ -279,7 +279,8 @@ are the checks still open from those, pointing at their records there.
     (Decision 63), is built 2026-12-08 (PLUGINS.md, "NDI: this repo's
     pre-spike slice as built"). The plug-in's input, with discovery, video,
     and sound, is built 2026-12-17 (PLUGINS.md, "NDI: the input as
-    built").*
+    built"), and its output and tally 2026-12-19 (PLUGINS.md, "NDI: the
+    output and tally as built").*
     - [ ] Larry: confirm the purpose given to NDI when the SDK was
       downloaded covers Tingra's use, since the license limits the SDK to
       it (PLUGINS.md, "What NDI's license asks", §3j).
@@ -299,9 +300,8 @@ are the checks still open from those, pointing at their records there.
       BT.709, the HDR mapping (203-nit white, 1,000-nit peak),
       premultiplying a source's alpha, and the plug-in's license giving
       NDI's §3d terms in its own words.
-    - [ ] The output (work-list item 3, Decision 62).
-    - [ ] Tally: the input's use of `setTally` (work-list item 4, Decision
-      63).
+    - [ ] With a second Mac: receive the NDI output there, and light the
+      tally of a source it sends.
     - [ ] The release (work-list item 5, Decision 66): signing,
       notarization, the cask with its `libndi` dependency, a build against
       the published SDK, and the 1.0.0 tag of both kits (Decision 29).

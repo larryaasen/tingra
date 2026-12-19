@@ -1096,6 +1096,12 @@ final class EngineModel {
     @ObservationIgnored private(set) lazy var plugInEnablement = PlugInEnablementModel(
         store: PlugInEnablementStore(), eventBus: eventBus)
 
+    /// The host-tier plug-ins' own settings and the operator's values for
+    /// them: the model behind their settings panes
+    /// (``PlugInSettingsModel``, PLUGINS.md, Decision 72).
+    @ObservationIgnored private(set) lazy var plugInSettings = PlugInSettingsModel(
+        preferences: PlugInSettingsPreferences(), eventBus: eventBus)
+
     /// The Log window's model — the log file's recent lines, followed live
     /// while the window is open — over the same ``logFile`` the file sink
     /// appends to (``LogWindowModel``).
@@ -1369,6 +1375,7 @@ final class EngineModel {
         // one the next launch offers safe mode after (PLUGINS.md, Decision
         // 32); ``TingraAppDelegate`` removes the record at a clean quit.
         plugInReport = activation.report
+        plugInSettings.load(activation.activated)
         let loadedBundles = activation.scan.loaded.map(\.url.lastPathComponent)
         if !loadedBundles.isEmpty {
             PlugInLaunchRecord().write(bundles: loadedBundles)

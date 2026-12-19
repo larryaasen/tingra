@@ -20,6 +20,9 @@
 /// through ``Input/setParameters(_:)`` and the app stores them per project;
 /// a streaming or recording provider reads them off the target it is
 /// started with (``Destination/parameters``, ``RecordingFile/parameters``).
+/// A ``PlugIn`` declares settings of its own the same way, without this
+/// protocol, and receives them through ``PlugIn/setParameters(_:)``; the app
+/// stores them for the operator.
 /// A conformer that declares nothing keeps the default, an empty list, and
 /// a host then draws no pane for it.
 public protocol ParameterDescribing: Sendable {

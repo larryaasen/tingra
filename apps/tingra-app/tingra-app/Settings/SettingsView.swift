@@ -10,6 +10,7 @@
 import SwiftUI
 import TingraAppPlugInKit
 import TingraEventBus
+import TingraPlugInKit
 
 /// One pane of the settings window.
 ///
@@ -85,9 +86,10 @@ enum SettingsPane: String, CaseIterable, Hashable, Sendable {
 }
 
 /// What the settings window's source list selects: one of the app's own
-/// panes, or a settings pane an app-tier plug-in registered — the list is
+/// panes, a settings pane an app-tier plug-in registered, or the pane the app
+/// draws for a host-tier plug-in's own settings — the list is
 /// identifier-backed for plug-ins while the built-in panes keep their
-/// closed enum (PLUGINS.md, "The app side").
+/// closed enum (PLUGINS.md, "The app side" and Decision 72).
 nonisolated enum SettingsSelection: Hashable, Sendable {
     /// One of the app's own panes.
     case builtIn(SettingsPane)
@@ -95,12 +97,16 @@ nonisolated enum SettingsSelection: Hashable, Sendable {
     /// A plug-in's settings pane, by its id.
     case plugIn(PaneID)
 
+    /// A host-tier plug-in's own settings, by the plug-in's id.
+    case hostPlugIn(PlugInID)
+
     /// The value the `settingsPane.tab` tap reports: the built-in pane's
-    /// raw value, or the plug-in pane's id.
+    /// raw value, the plug-in pane's id, or the host-tier plug-in's id.
     var tapValue: String {
         switch self {
         case .builtIn(let pane): pane.rawValue
         case .plugIn(let id): id.rawValue
+        case .hostPlugIn(let id): id.rawValue
         }
     }
 }
@@ -134,7 +140,7 @@ nonisolated enum SettingsSelection: Hashable, Sendable {
 /// control in the app (EVENTS.md, "The `tap` convention") — and, since
 /// 2026-09-08, for the destinations and the recording folder the Streaming
 /// and Recording panes edit, which live on the model like every other show
-/// setting.
+/// setting, and the host-tier plug-ins' own settings.
 struct SettingsView: View {
     /// The engine model — here for its event bus, not for the show.
     let model: EngineModel
@@ -175,14 +181,15 @@ struct SettingsView: View {
     /// disclosure, so restoring the persisted state records no tap nobody
     /// made (EVENTS.md, "Where a picker's tap is reported").
     ///
-    /// - Parameter host: The plug-in host holding the state.
+    /// - Parameter host: The plug-in host holding the state; without one the
+    ///   section stays expanded.
     /// - Returns: The binding.
-    private func plugInsExpansion(of host: AppPlugInHost) -> Binding<Bool> {
+    private func plugInsExpansion(of host: AppPlugInHost?) -> Binding<Bool> {
         Binding {
-            host.isSettingsSectionExpanded
+            host?.isSettingsSectionExpanded ?? true
         } set: { isExpanded in
             model.eventBus.tap("settingsPlugIns.section", domain: .platform, params: ["expanded": .bool(isExpanded)])
-            host.setSettingsSectionExpanded(isExpanded)
+            host?.setSettingsSectionExpanded(isExpanded)
         }
     }
 
@@ -241,19 +248,31 @@ struct SettingsView: View {
                 }
                 // Plug-in settings panes follow the built-in ones under a
                 // collapsible Plug-in Settings heading (absent while no
-                // plug-in has one, like the menu), each a remote view hosted
-                // like a sidebar pane. The heading is not "Plug-ins", so the
-                // list never reads "Plug-ins" twice beside the built-in
-                // Plug-ins pane (PLUGINS.md, Decision 36).
-                if let plugInHost, !plugInHost.panes.settingsPanes.isEmpty {
+                // plug-in has one, like the menu): an app-tier plug-in's is a
+                // remote view hosted like a sidebar pane, and a host-tier
+                // plug-in's is drawn by the app from the settings it
+                // declares, so its symbol is the Plug-ins pane's. The heading
+                // is not "Plug-ins", so the list never reads "Plug-ins" twice
+                // beside the built-in Plug-ins pane (PLUGINS.md, Decision 36).
+                let panes = plugInHost?.panes.settingsPanes ?? []
+                let hostPlugIns = model.plugInSettings.entries
+                if !panes.isEmpty || !hostPlugIns.isEmpty {
                     Section(isExpanded: plugInsExpansion(of: plugInHost)) {
-                        ForEach(plugInHost.panes.settingsPanes) { pane in
+                        ForEach(panes) { pane in
                             Label {
                                 Text(verbatim: pane.descriptor.title)
                             } icon: {
                                 Image(systemName: pane.descriptor.systemImage)
                             }
                             .tag(SettingsSelection.plugIn(pane.id))
+                        }
+                        ForEach(hostPlugIns) { plugIn in
+                            Label {
+                                Text(verbatim: plugIn.name)
+                            } icon: {
+                                Image(systemName: SettingsPane.plugIns.systemImage)
+                            }
+                            .tag(SettingsSelection.hostPlugIn(plugIn.id))
                         }
                     } header: {
                         Text(
@@ -326,6 +345,11 @@ struct SettingsView: View {
             {
                 PlugInSceneView(identity: plugIn.identity, pane: id, sceneID: pane.descriptor.sceneID, host: plugInHost)
                     .navigationTitle(Text(verbatim: pane.descriptor.title))
+            }
+        case .hostPlugIn(let id):
+            if let entry = model.plugInSettings.entries.first(where: { $0.id == id }) {
+                PlugInParametersView(entry: entry, settings: model.plugInSettings, eventBus: model.eventBus)
+                    .navigationTitle(Text(verbatim: entry.name))
             }
         }
     }

@@ -109,6 +109,29 @@ struct PlugInBundleFixtureTests {
         #expect(received.contains { $0.name == "fixture.activated" })
     }
 
+    @Test("the fixture's own setting crosses the bundle boundary, declared to the host and handed back")
+    func fixtureTakesItsSetting() async throws {
+        let folder = try stagedFolder(codesignArguments: ["--sign", "-", "--force"])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let eventBus = EventBus()
+        let events = eventBus.events()
+        let activated = await PlugInLoader().activate(
+            [], thenBundlesFrom: PlugInBundleLoader(folders: [folder], stateDirectory: stateDirectory(in: folder)),
+            in: context(eventBus: eventBus, inputs: InputRegistry())
+        ).activated
+        let fixture = try #require(activated.first)
+
+        await fixture.setParameters(["isLoud": .bool(true)])
+        eventBus.shutdown()
+        var received: [EventBusEvent] = []
+        for await event in events {
+            received.append(event)
+        }
+
+        #expect(fixture.parameters.map(\.key) == ["isLoud"])
+        #expect(received.first { $0.name == "fixture.settings" }?.params?["isLoud"] == .bool(true))
+    }
+
     @Test("the kit version the fixture declares is one this host loads")
     func fixtureDeclaresALoadableKitVersion() throws {
         let info = try #require(FoundationPlugInBundleOpener().info(ofBundleAt: try builtFixture()))

@@ -97,7 +97,7 @@ repo, under one version, `PlugInKitVersion.current` (Decisions 28 and 37;
 - `JSONValue` — an arbitrary JSON value, the tool seam's currency; `@frozen`.
 - `EngineClock` — the master clock seam: current time and the tick stream.
 - `LateTickPolicy` — what a late tick stream delivers: `skip` or `catchUp`.
-- `PlugIn` — the protocol every plug-in conforms to: identity and activation.
+- `PlugIn` — what every plug-in conforms to: identity, activation, settings.
 - `BundledPlugIn` — a `PlugIn` shipped as a bundle's principal class.
 - `PlugInKitVersion` — the kit's SemVer, checked before a bundle's code loads.
 - `PlugInID` — a plug-in's stable reverse-DNS identifier and event domain.
@@ -987,6 +987,9 @@ surface is:
 - `PlugInListing` — the pane's rows as a value, both tiers joined by id.
 - `BundleStanding` — what a bundle's row offers: a toggle or a refusal.
 - `PlugInEnablementModel` — the observable model behind the toggles.
+- `PlugInParametersView` — the pane the app draws for a plug-in's settings.
+- `PlugInSettingsModel` — the plug-ins with settings, and their values.
+- `PlugInSettingsPreferences` — those values, per Mac, in the defaults.
 - `LogFileCommands` — the Help menu's Share Log File… item.
 - **Log window** (`LogWindow/`) — the live, filterable view of the log:
   - `LogWindowModel` — the observable lines: loaded, live, and paused.

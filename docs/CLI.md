@@ -185,7 +185,7 @@ MICROPHONES
   0  MacBook Pro Microphone        (id: BuiltInMicrophoneDevice)
   1  Shure MV7                     (id: AppleUSBAudioEngine:Shure:MV7)
 NETWORK
-  0  STUDIO-MAC (Camera 2)         (id: ndi:STUDIO-MAC (Camera 2))
+  0  Camera 2 (STUDIO-MAC)         (id: ndi:STUDIO-MAC (Camera 2))
 ```
 
 **NETWORK lists network feeds**, inputs of the `network` kind that a plug-in finds on the local network, such as the NDI sources the NDI plug-in finds (PLUGINS.md, Decision 59). Without such a plug-in the section reads `(none)`. Under `--json` the feeds are the `network` array, an added key beside `cameras` and `microphones`, absent unless `--type` is `network` or `all`, and an empty array when requested and nothing is found. A network feed is never a `--camera` selector: the CLI streams one camera, and a feed-to-destination relay is not built.
@@ -272,7 +272,7 @@ Note that no reconnect attempt is ever made for the **initial** connection, on a
 
 | Option | Description |
 | :----- | :---------- |
-| `--resolution <WxH>` | Program resolution (default `1920x1080`). The CLI has no compositor, so it does not scale captured frames itself: a camera or generator whose native size differs is resized by the compression session (HaishinKit for the stream, `AVAssetWriter` for `--record`). Match the input's size to be sure of the result. |
+| `--resolution <WxH>` | Program resolution (default `1920x1080`). The CLI has no compositor, so it does not scale captured frames itself: a camera or generator whose native size differs is resized by the compression session (HaishinKit for the stream, `AVAssetWriter` for `--record`). Match the input's size to be sure of the result. An NDI destination has no compression session, so it sends the input's own size. |
 | `--fps <n>` | Frame rate (default 30). |
 | `--video-codec h264\|hevc` | Default `h264` (broadest destination support; Twitch RTMP is H.264 only). |
 | `--video-bitrate <rate>` | e.g. `6000k` (default `4500k`). |
