@@ -58,7 +58,7 @@ The sizes leave the release out, since every one of them shares it.
 | 16 | Game streamer | Weak | Mac sound, chroma key, hotkeys, overlays, a web page input | M to L, many |
 | 17 | Public meetings | Fair to weak | Automixer, captions, chapter marks | M, L, M |
 | 18 | Company webinar or all-hands producer | Fair | Remote speakers, captions, branding | XL, L, M |
-| 19 | Live event producer | Fair on switching, weak for a crew | ISO recording, replay, NDI, tally | Several L |
+| 19 | Live event producer | Fair on switching, weak for a crew | ISO recording, replay, NDI output, tally | Several L |
 | 20 | Two-person team: talent and remote producer | Weak | A design decision, then remote control | XL |
 
 ## What the order shows
@@ -389,7 +389,7 @@ up. (Council and board meetings, with their legal duties, are persona 17.)
 | Preview, then take; fade to black | ✅ | Preview and program, Take on Return, ⇧⌘B |
 | Sound from the house desk | ✅ | An audio interface appears as an input |
 | Lyrics and scripture on screen | 🟡 | Text and Markdown files; no lyric or slide feed, no title templates |
-| A feed from the slides computer over the network | ❌ | Planned: NDI as an external plug-in |
+| A feed from the slides computer over the network | 🟡 | An NDI source as an input, through the Tingra Network Video plug-in; built, not released |
 | Walk-in music before the start | 🟡 | An audio file on its own channel strip, looping until muted; no playlist |
 | A countdown before the start | ✅ | The countdown generator as a layer, counting to a time of day or through a duration |
 | Start at a set time | ❌ | Not on record |
@@ -463,7 +463,7 @@ the software.
 
 | Need | Status | Notes |
 |---|---|---|
-| Slides from the presenter's computer | 🟡 | Through a capture card, which appears as a camera; NDI is planned |
+| Slides from the presenter's computer | 🟡 | Through a capture card, which appears as a camera, or over the network as an NDI source; that plug-in is built, not released |
 | Remote speakers | ❌ | No call-in path; WHIP/WHEP waits on `RTCHaishinKit` |
 | The company's look on every shot | 🟡 | Layers in each shot; no overlay above all shots, no title templates |
 | Captions | ❌ | Not on record |
@@ -480,7 +480,7 @@ Sports, conferences, weddings, concerts, tournaments: a small crew, many
 cameras, sometimes a feed sent to a far site over SRT. Expects the tools of a
 broadcast switcher.
 
-**To succeed:** ISO recording, replay, NDI, and tally, among others. **Size:** several L.
+**To succeed:** ISO recording, replay, NDI output, and tally, among others. **Size:** several L.
 
 | Need | Status | Notes |
 |---|---|---|
@@ -493,8 +493,8 @@ broadcast switcher.
 | A file per camera (ISO recording) | ❌ | Not on record |
 | Instant replay | ❌ | Not on record |
 | Scoreboards and data-driven graphics | ❌ | No title engine or web page input |
-| NDI in and out | ❌ | Planned: an external plug-in |
-| Tally lights on the cameras | ❌ | Not on record |
+| NDI in and out | 🟡 | In: built in the Tingra Network Video plug-in, not released. Out: planned in the same plug-in |
+| Tally lights on the cameras | ❌ | Planned for NDI sources (PLUGINS.md, Decision 63); nothing for other cameras |
 | Delay a slow input's sound | ❌ | Planned: sync offset, not built |
 | Solo, sends, and extra buses for crew feeds | ❌ | Planned as later mixer slices |
 | One audio track per language, for interpreters | ❌ | The stream and the recording carry one stereo mix |
@@ -558,7 +558,7 @@ Sized as above. Within a size, the gaps that block more personas come first.
 | Macros and control surfaces | L | 1, 15, 16, 17, 19 | Macros defined in GLOSSARY.md only |
 | Captions | L | 13, 15, 17, 18 | No |
 | ISO and per-track recording, one track per language included | L | 8, 11, 19 | No |
-| NDI | L | 15, 18, 19 | Yes, TODO.md |
+| NDI output, and the NDI plug-in's release | L | 15, 18, 19 | Yes, TODO.md |
 | Virtual camera output | L | 7, 13 | No |
 | Landscape and portrait at the same time | L | 14, 16 | No |
 | Replay | L | 16, 19 | No |

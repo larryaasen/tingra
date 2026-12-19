@@ -268,20 +268,18 @@ are the checks still open from those, pointing at their records there.
           TingraPlugInSDK (Xcode 27.2 since 2026-11-07, the same as a
           local build here; the runner's 27.2 was the release candidate
           when pinned, so check `xcodebuild -version` in the run's log).
-        - [ ] Larry: run the app half of the end-to-end check — an
-          SDK-built bundle in the user folder, loaded by Tingra.app. His
-          debug instance was running, so a session could not.
-  - [ ] **NDI as an external plug-in bundle**, outside this repo, importing
-    the closed-source SDK: an NDI input and an NDI output. Waits on the
-    loader; NDI's own virtual input is the stopgap the capture plug-in
-    already sees as a camera. *Designed 2026-12-07 as Decisions 58–66,
+  - [ ] **NDI as an external plug-in bundle**, Tingra Network Video, in its
+    own repo (`larryaasen/tingra-network-video`): an NDI input and an NDI
+    output, over NDI's own runtime. *Designed 2026-12-07 as Decisions 58–66,
     plus 67 from the spike (PLUGINS.md, "NDI, the first out-of-repo
     plug-in: the design"), all approved 2026-12-10, with 58 and 66 as
     amended 2026-12-09, 68 and 69, approved 2026-12-13, and 70, approved
     2026-12-14; the spike is partly run and open. This repo's pre-spike
     slice of work-list item 1, plus the kit and app half of tally
     (Decision 63), is built 2026-12-08 (PLUGINS.md, "NDI: this repo's
-    pre-spike slice as built"); no plug-in code exists yet.*
+    pre-spike slice as built"). The plug-in's input, with discovery, video,
+    and sound, is built 2026-12-17 (PLUGINS.md, "NDI: the input as
+    built").*
     - [ ] Larry: confirm the purpose given to NDI when the SDK was
       downloaded covers Tingra's use, since the license limits the SDK to
       it (PLUGINS.md, "What NDI's license asks", §3j).
@@ -296,11 +294,17 @@ are the checks still open from those, pointing at their records there.
       `NSBonjourServices` (rows 2 and 3 needed none on one Mac), and
       whether `tingra-cli`'s embedded Info.plist needs the local network
       key (Decision 65).
-    - [ ] The plug-in's repo, `larryaasen/tingra-network-video` (Tingra
-      Network Video): discovery and the input, then the output, then the
-      input's use of `setTally` (work-list items 2–4).
-    - [ ] When the input is built: CLOCK.md's "Clocks that are not the
-      master clock" gains a row for NDI's sender `timestamp`/`timecode`.
+    - [ ] Larry's calls on the input as built: whether standard definition
+      video with no color information should be read as BT.601 rather than
+      BT.709, the HDR mapping (203-nit white, 1,000-nit peak),
+      premultiplying a source's alpha, and the plug-in's license giving
+      NDI's §3d terms in its own words.
+    - [ ] The output (work-list item 3, Decision 62).
+    - [ ] Tally: the input's use of `setTally` (work-list item 4, Decision
+      63).
+    - [ ] The release (work-list item 5, Decision 66): signing,
+      notarization, the cask with its `libndi` dependency, a build against
+      the published SDK, and the 1.0.0 tag of both kits (Decision 29).
   - [ ] **Plug-ins Phase 5, the plug-in gallery** (PLUGINS.md, "Phase 5 —
     the plug-in gallery"): a Plug-in Gallery window listing free plug-ins,
     modelled on VS Code's Extensions view over a signed static index in a

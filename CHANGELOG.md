@@ -53,6 +53,8 @@
 - repo: Documented the NDI plug-in design, PLUGINS.md Decisions 58 to 66.
 - engine: Replaced the fixed rtmp, rtmps, and srt scheme lists with OutputRegistry.servedSchemes.
 - engine: Added receivers to the stream.stats event, for an output that reports them.
+- repo: Documented the NDI input as built, and how a network sender's clock stays out of timestamps.
+- repo: Added the rule for where NDI may be named: never in Tingra.app, elsewhere only as an example.
 
 # 0.2.1 11/25/2026
 

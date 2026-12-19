@@ -25,17 +25,17 @@
 /// ``PlugInContext`` at activation.
 ///
 /// ```swift
-/// final class NDIPlugIn: BundledPlugIn {
-///     let id = PlugInID(rawValue: "com.example.ndi")
-///     let name = "NDI"
+/// final class ExamplePlugIn: BundledPlugIn {
+///     let id = PlugInID(rawValue: "com.example.input")
+///     let name = "Example Input"
 ///     init() {}
 ///     func activate(in context: PlugInContext) async throws { … }
 /// }
 /// ```
 ///
 /// Swift mangles a class's runtime name, so the bundle's `NSPrincipalClass`
-/// is the class's module-qualified name (`NDIPlugIn.NDIPlugIn`), or the
-/// class carries an `@objc(NDIPlugIn)` name and the plist uses that.
+/// is the class's module-qualified name (`ExamplePlugIn.ExamplePlugIn`), or the
+/// class carries an `@objc(ExamplePlugIn)` name and the plist uses that.
 public protocol BundledPlugIn: PlugIn, AnyObject {
     /// Creates the plug-in. The loader calls this once per launch, before
     /// activation; do no work here that activation can do instead.
