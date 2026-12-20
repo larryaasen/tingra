@@ -72,19 +72,17 @@ struct MovieInputTests {
         defer { fixtures.remove() }
         let url = try await fixtures.writeMovie(frameCount: 12, frameRate: 12, withAudio: true)
         let ticks = Self.ticks(16)
-        let input = MovieInput(id: InputID(rawValue: "v1"), url: url, clock: SyntheticClock(tickTimes: ticks))
+        // Stepped, because the frame stream keeps only its newest frame: with
+        // every tick fired at once, a slow consumer would miss some and wait
+        // forever for the rest.
+        let clock = SteppedClock(now: ticks[0])
+        let input = MovieInput(id: InputID(rawValue: "v1"), url: url, clock: clock)
         let frames = input.frames()
         let audio = input.audio()
         try await input.start()
-        let framesTask = Task {
-            var count = 0
-            for await _ in frames {
-                count += 1
-                if count == ticks.count { break }
-            }
-        }
-        await framesTask.value
+        let received = await steppedOutputs(of: frames, clock: clock, ticks: ticks)
         await input.stop()
+        #expect(received.count == ticks.count)
         var blocks: [CMTime] = []
         for await block in audio {
             blocks.append(block.presentationTime)

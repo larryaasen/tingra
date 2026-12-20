@@ -238,8 +238,10 @@ final class EngineModel {
     /// discovered (ARCHITECTURE.md, "Window capture").
     var windowInputs: [InputChoice] = []
 
-    /// The discovered network feeds, the inputs a plug-in finds on the local network,
-    /// for the sidebar's Network section (PLUGINS.md, Decision 59).
+    /// The discovered network feeds with a picture, the inputs a plug-in finds
+    /// on the local network, for the sidebar's Network section and the Add
+    /// Shot menu (PLUGINS.md, Decision 59). A sound-only feed is in
+    /// ``audioInputs`` alone.
     var networkInputs: [InputChoice] = []
 
     /// Every discovered input that produces **audio**, seeding the mixer's

@@ -928,6 +928,13 @@ struct LeadingSidebar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
             .onTapGesture { action(row) }
+            // Still a button to the keyboard: with keyboard navigation on,
+            // Tab reaches the row and Space performs the click.
+            .focusable(interactions: .activate)
+            .onKeyPress(.space) {
+                action(row)
+                return .handled
+            }
             // Still a button to VoiceOver, whose press performs the click.
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)

@@ -59,6 +59,7 @@
 - repo: Documented the NDI input as built, and how a network sender's clock stays out of timestamps.
 - repo: Added the rule for where NDI may be named: never in Tingra.app, elsewhere only as an example.
 - engine: The shot renderer now writes program frames in the color space their BT.709 tags name.
+- engine: Fixed a movie playback test that waited forever when a slow runner dropped a frame.
 
 # 0.2.1 11/25/2026
 
