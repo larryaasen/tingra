@@ -173,6 +173,19 @@ struct OutputSeamTests {
         #expect(audio.presentationTime == CMTime(value: 105, timescale: 10))
     }
 
+    @Test("Rebasing keeps the buffer's length, and each sample's, however often it is done")
+    func rebasedKeepsDuration() throws {
+        let audio = try #require(Self.makeAudio(pts: CMTime(value: 105, timescale: 10), samples: 480))
+        let once = try #require(audio.rebased(by: CMTime(value: 10, timescale: 1)))
+        let twice = try #require(once.rebased(by: CMTime(value: -3, timescale: 1)))
+        #expect(twice.presentationTime == CMTime(value: 35, timescale: 10))
+        for buffer in [audio, once, twice] {
+            #expect(CMSampleBufferGetDuration(buffer.sampleBuffer) == CMTime(value: 1, timescale: 100))
+            let timing = try buffer.sampleBuffer.sampleTimingInfo(at: 479)
+            #expect(timing.duration == CMTime(value: 1, timescale: 48_000))
+        }
+    }
+
     /// Creates a mono float32 LPCM buffer with the given PTS.
     private static func makeAudio(pts: CMTime, samples: Int) -> CapturedAudio? {
         var asbd = AudioStreamBasicDescription(

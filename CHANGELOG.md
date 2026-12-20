@@ -36,6 +36,7 @@
 - app: Fixed the picture jumping brighter as a fade to black begins.
 - sdk: You can now give a plug-in settings of its own, and Tingra.app draws a pane for them.
 - app: You can now change a loaded plug-in's own settings in Settings > Plug-in Settings, saved on this Mac.
+- sdk: Fixed sound handed to an output plug-in claiming to last hundreds of times its real length.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.
