@@ -25,7 +25,9 @@ import TingraComposition
 /// needs: a still program is delivered correctly at a small fraction of the
 /// target rate. The two things a reading can honestly say are wrong are
 /// *nothing* leaving at all — the program's audio alone keeps the rate above
-/// zero — and frames leaving slower than the program makes them.
+/// zero — and frames leaving slower than the program makes them. An output
+/// that measures no bytes (`StreamingStatistics.countsBytes`) is judged on
+/// its frame rate alone: nothing leaving is then zero frames.
 ///
 /// **Trouble must last to be named.** The readings arrive once a second and
 /// one of them dipping is ordinary, so a condition is reported only once it
@@ -39,7 +41,7 @@ struct StreamHealth: Equatable {
     /// What is wrong with a stream that is on air.
     enum Trouble: Equatable {
         /// Nothing is reaching the destination: the delivery rate has been
-        /// zero.
+        /// zero, or the frame rate for an output that counts no bytes.
         case stalled
 
         /// Some destinations are not being streamed to while others are —
@@ -87,7 +89,11 @@ struct StreamHealth: Equatable {
     mutating func record(_ stats: EngineModel.StreamStats, frameRate: Int) {
         fps = stats.fps
         targetFrameRate = frameRate
-        stalledReadings = stats.bitrateKbps == 0 ? stalledReadings + 1 : 0
+        // An output that counts no bytes (one that compresses inside a
+        // library reporting none) is judged on frames alone, so zero bytes is
+        // not a stall.
+        let deliveredNothing = stats.countsBytes ? stats.bitrateKbps == 0 : stats.fps == 0
+        stalledReadings = deliveredNothing ? stalledReadings + 1 : 0
         slowReadings = Self.isBehind(fps: stats.fps, target: frameRate) ? slowReadings + 1 : 0
     }
 

@@ -51,13 +51,10 @@ struct Probe: AsyncParsableCommand {
     /// Flag/option validation — syntactic and cross-flag rules; exit 64 on
     /// failure (CLI.md exit codes).
     func validate() throws {
-        guard let destination = URL(string: url), let scheme = destination.scheme?.lowercased() else {
+        // Only the URL's shape is checked here, before plug-ins load; the
+        // output registry answers whether its scheme is served, in `run()`.
+        guard URL(string: url)?.scheme != nil else {
             throw ValidationError("The --url value is not a valid URL: '\(url)'.")
-        }
-        guard ["rtmp", "rtmps", "srt"].contains(scheme) else {
-            throw ValidationError(
-                "The --url scheme '\(scheme)' is not supported; use rtmp://, rtmps://, or srt://."
-            )
         }
         let keySources = [key != nil, keyEnv != nil, keyStdin].count(where: { $0 })
         guard keySources <= 1 else {
@@ -121,12 +118,7 @@ struct Probe: AsyncParsableCommand {
                 throw StreamingServiceError.unsupportedDestination("The --url value is not a valid URL.")
             }
             guard let provider = await outputs.provider(forScheme: scheme) else {
-                throw StreamingServiceError.unsupportedDestination(
-                    """
-                    No registered output serves '\(scheme)://' destinations. Probe an rtmp://, \
-                    rtmps://, or srt:// destination.
-                    """
-                )
+                throw StreamingServiceError.unsupportedDestination(await outputs.unservedSchemeMessage(for: scheme))
             }
             let streamKey = try StreamKey.read(option: key, environmentVariable: keyEnv, stdin: keyStdin)
             let destination = Destination(url: destinationURL, streamKey: streamKey)

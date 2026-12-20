@@ -11,11 +11,12 @@
 /// devices` sections, the `devices --json` keys) and selector resolution
 /// (`--camera` only matches cameras).
 ///
-/// GLOSSARY.md's remaining input kind (network feed) joins as its plug-in
-/// lands — a pre-1.0 addition permitted by the stability contract (see
-/// ARCHITECTURE.md, "Plug-in API stability and versioning"), as `display`
-/// did at roadmap step 6, `window` on 2026-10-08, and `application` on
-/// 2026-11-11.
+/// Each kind after the first two joined as a pre-1.0 addition the stability
+/// contract permits (ARCHITECTURE.md, "Plug-in API stability and
+/// versioning"): `display` at roadmap step 6, `window` on 2026-10-08,
+/// `application` on 2026-11-11, and `network` on 2026-12-08. A kind added
+/// after 1.0.0 breaks exhaustive switches in third-party code, so it is a
+/// major.
 public enum InputKind: String, Sendable, Codable, CaseIterable {
     /// A camera device (built-in, external, or Continuity Camera).
     case camera
@@ -63,4 +64,13 @@ public enum InputKind: String, Sendable, Codable, CaseIterable {
     /// that tag is a major (ARCHITECTURE.md, "Media inputs and the
     /// Library's Media tab").
     case media
+
+    /// A network feed: an input whose picture and sound arrive over the
+    /// network from another machine, found at run time rather than plugged
+    /// in, such as an NDI source (PLUGINS.md, Decision 59). Discovered like
+    /// a camera, so it is listed by `tingra-cli devices` under its own
+    /// `network` section, but never matched by `--camera`, and the app's
+    /// first-launch mixer seed skips it so another machine's sound reaches
+    /// the mix only when the operator adds it.
+    case network
 }

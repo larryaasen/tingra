@@ -33,6 +33,17 @@ extension EngineModel {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// The network feeds a shot can show: the discovered `network` inputs
+    /// that produce video, in name order. A sound-only feed can be a channel
+    /// strip but never a layer, so it is offered only where strips are added
+    /// (``audioInputs``), as an audio file is.
+    ///
+    /// - Parameter inputs: The discovered inputs to filter.
+    /// - Returns: The feeds with a picture, as view-facing choices.
+    nonisolated static func networkChoices(from inputs: [any Input]) -> [InputChoice] {
+        mediaChoices(from: inputs, producing: .video).filter { $0.kind == .network }
+    }
+
     /// The inputs a new layer can bind to: everything that produces video,
     /// generators included (ARCHITECTURE.md, "The `Input` media capability").
     var layerInputChoices: [InputChoice] {
@@ -62,6 +73,7 @@ extension EngineModel {
         case .generator: "rectangle.checkered"
         case .microphone: "mic"
         case .application: "app"
+        case .network: "network"
         // A media input's symbol comes from the file's content type
         // (ARCHITECTURE.md, "Media inputs and the Library's Media tab").
         case .media:
@@ -92,8 +104,10 @@ extension EngineModel {
             .map { InputChoice(id: $0.id, name: $0.name, kind: .window) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         videoInputs = Self.mediaChoices(from: inputs, producing: .video)
+        networkInputs = Self.networkChoices(from: inputs)
         audioInputs = Self.mediaChoices(from: inputs, producing: .audio)
         rememberInputNames(from: inputs)
+        redeliverInputTallies()
         await applyInputParameters(to: inputs)
     }
 

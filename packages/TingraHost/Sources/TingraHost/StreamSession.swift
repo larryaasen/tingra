@@ -153,6 +153,10 @@ public actor StreamSession {
         /// reading.
         var minimumFramesPerSecond: Int?
 
+        /// The connected receivers at this window's latest reading, for an
+        /// output that reports them (`StreamingStatistics.connectedReceivers`).
+        var connectedReceivers: Int?
+
         /// Folds one reading into the window.
         ///
         /// A fresh connection — a reconnect — restarts the service's
@@ -173,6 +177,7 @@ public actor StreamSession {
                 minimumFramesPerSecond ?? statistics.framesPerSecond,
                 statistics.framesPerSecond
             )
+            connectedReceivers = statistics.connectedReceivers
         }
 
         /// Starts the next window, keeping the counter base so the next
@@ -1209,6 +1214,9 @@ public actor StreamSession {
             params["bytesSent"] = .int(statistics.bytesSent)
             params["bitrate"] = .int(statistics.bytesPerSecond * 8)
             params["fps"] = .int(statistics.framesPerSecond)
+            if let receivers = statistics.connectedReceivers {
+                params["receivers"] = .int(receivers)
+            }
             eventBus.event("stream.stats", domain: .output, params: params)
         }
     }
@@ -1304,6 +1312,11 @@ public actor StreamSession {
                 : 0
         )
         params["minFps"] = .int(window.minimumFramesPerSecond ?? 0)
+        // Only for an output that reports receivers (an NDI output), so the
+        // key is absent rather than null for every other.
+        if let receivers = window.connectedReceivers {
+            params["receivers"] = .int(receivers)
+        }
         eventBus.event("stream.stats", domain: .output, params: params)
     }
 

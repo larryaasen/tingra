@@ -133,6 +133,8 @@ struct StreamSessionLiveStatisticsTests {
         #expect(opening["bitrate"] == .int(8000))
         #expect(opening["fps"] == .int(30))
         #expect(opening["minFps"] == .int(30))
+        // An output with no receivers to report adds no key.
+        #expect(opening["receivers"] == nil)
 
         // The next readings reach the readout without a log line…
         service.setStatistics(Self.counters(bytesSent: 3000, fps: 28))
@@ -340,6 +342,39 @@ struct StreamSessionLiveStatisticsTests {
         _ = try await runTask.value
     }
 
+    @Test("An output that reports receivers carries them on both kinds of stats line")
+    func receiversReachTheStatsLine() async throws {
+        let receiving = StreamingStatistics(
+            bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 60, connectedReceivers: 2, countsBytes: false)
+        for live in [true, false] {
+            let clock = ManualClock()
+            let eventBus = EventBus()
+            let events = CollectedEvents()
+            let eventsTask = events.consume(eventBus.events())
+            defer { eventsTask.cancel() }
+
+            let service = MockStreamingService(statistics: receiving)
+            let session = Self.makeSession(
+                legs: [try Self.makeLeg(id: "ndi", service: service)],
+                clock: clock,
+                eventBus: eventBus,
+                policy: StreamSession.Policy(
+                    statsIntervalSeconds: 1, liveStatistics: live, statsFirstWindowSeconds: 1)
+            )
+            let runTask = Task { try await session.run() }
+            #expect(await eventually { !events.named("stream.started").isEmpty && clock.subscriberCount == 1 })
+
+            clock.advance(to: CMTime(value: 1, timescale: 1))
+            #expect(await eventually { !events.named("stream.stats").isEmpty })
+            let stats = try #require(events.named("stream.stats").first?.params)
+            #expect(stats["receivers"] == .int(2))
+            #expect(stats["fps"] == .int(60))
+
+            await session.stop()
+            _ = try await runTask.value
+        }
+    }
+
     @Test("Without live statistics the readout stays empty and the log line is a single reading")
     func offByDefault() async throws {
         let clock = ManualClock()
@@ -368,6 +403,7 @@ struct StreamSessionLiveStatisticsTests {
         #expect(stats["bitrate"] == .int(4000))
         #expect(stats["minFps"] == nil)
         #expect(stats["window"] == nil)
+        #expect(stats["receivers"] == nil)
 
         await session.stop()
         _ = try await runTask.value

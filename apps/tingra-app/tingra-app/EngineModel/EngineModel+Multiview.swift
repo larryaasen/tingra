@@ -11,6 +11,7 @@ import CoreVideo
 import Foundation
 import TingraAudio
 import TingraComposition
+import TingraHost
 import TingraPlugInKit
 
 /// The monitors' latest frames, and the tally that marks what is on program and preview.
@@ -72,6 +73,62 @@ extension EngineModel {
         programInputIDs = compositor.programInputIDs
         previewInputIDs = Set(compositor.previewShot?.layers.map(\.input) ?? [])
         syncProgramPresence(rampDuration: transition.duration)
+        deliverInputTallies()
+    }
+
+    /// Hands each input whose tally changed its new tally, so an input that
+    /// can light its device's own lamp does: a camera's red light while
+    /// it is on air (PLUGINS.md, Decision 63). Called with every tally
+    /// re-read, and through ``redeliverInputTallies()`` with every
+    /// device-list rebuild; an input with no lamp ignores the call
+    /// (`Input.setTally`'s default).
+    func deliverInputTallies() {
+        let changes = Self.inputTallyChanges(
+            program: programInputIDs, preview: previewInputIDs, delivered: deliveredInputTallies)
+        guard !changes.isEmpty else { return }
+        for (id, tally) in changes {
+            deliveredInputTallies[id] = tally == .unlit ? nil : tally
+        }
+        let previous = inputTallyTask
+        inputTallyTask = Task { [registry] in
+            await previous?.value
+            for (id, tally) in changes {
+                guard let input = await registry.input(withID: id) else { continue }
+                await input.setTally(tally)
+            }
+        }
+    }
+
+    /// Hands every lit input its tally again after the input registry
+    /// changed. Keyed by identifier alone, the app cannot tell a returning
+    /// device's fresh instance from the one it replaced (a disconnect and a
+    /// reconnect can both land before one rebuild reads the registry), so it
+    /// forgets every delivery and lets ``deliverInputTallies()`` send each
+    /// lit tally anew. An input treats a repeated tally as no change.
+    func redeliverInputTallies() {
+        deliveredInputTallies = [:]
+        deliverInputTallies()
+    }
+
+    /// The tally changes to deliver: every input whose tally, red winning
+    /// over green, differs from the one it was last handed (none counting as
+    /// unlit), in identifier order so delivery is deterministic.
+    ///
+    /// - Parameters:
+    ///   - program: The inputs on program.
+    ///   - preview: The inputs on the staged shot.
+    ///   - delivered: The tallies last delivered, absent for unlit.
+    /// - Returns: Each changed input with its new tally.
+    nonisolated static func inputTallyChanges(
+        program: Set<InputID>,
+        preview: Set<InputID>,
+        delivered: [InputID: InputTally]
+    ) -> [(InputID, InputTally)] {
+        let candidates = program.union(preview).union(delivered.keys)
+        return candidates.sorted { $0.rawValue < $1.rawValue }.compactMap { id in
+            let tally = InputTally(isOnProgram: program.contains(id), isOnPreview: preview.contains(id))
+            return (delivered[id] ?? .unlit) == tally ? nil : (id, tally)
+        }
     }
 
     /// Sets the mixer's program presence for every strip: the app half of

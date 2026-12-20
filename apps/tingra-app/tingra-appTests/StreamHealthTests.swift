@@ -122,4 +122,50 @@ struct StreamHealthTests {
         #expect(health(after: 2, of: stats()) == health(after: 2, of: stats()))
         #expect(health(after: 2, of: stats()) != health(after: 2, of: stats(fps: 10)))
     }
+
+    @Test("an output that counts no bytes is not stalled while frames leave")
+    func byteLessOutputIsJudgedOnFrames() {
+        let byteless = EngineModel.StreamStats(bitrateKbps: 0, fps: 30, receivers: 1, countsBytes: false)
+        let health = health(after: StreamHealth.sustainedReadings, of: byteless)
+        #expect(health.trouble(destinationStates: [id("feed"): .live]) == nil)
+    }
+
+    @Test("an output that counts no bytes is stalled when no frames leave")
+    func byteLessOutputStallsOnZeroFrames() {
+        let stalled = EngineModel.StreamStats(bitrateKbps: 0, fps: 0, receivers: 0, countsBytes: false)
+        let health = health(after: StreamHealth.sustainedReadings, of: stalled)
+        #expect(health.trouble(destinationStates: [id("feed"): .live]) == .stalled)
+    }
+
+    @Test("an output that counts bytes is still stalled at zero bitrate")
+    func countingOutputStallsAtZeroBitrate() {
+        let health = health(after: StreamHealth.sustainedReadings, of: stats(kbps: 0, fps: 30))
+        #expect(health.trouble(destinationStates: [id("twitch"): .live]) == .stalled)
+    }
+}
+
+/// How a reading's figures read in the panel and the Live tooltip.
+@Suite("StreamStats figures")
+@MainActor
+struct StreamStatsFiguresTests {
+    @Test("an output that counts bytes shows its bitrate and frame rate")
+    func countingOutputShowsBitrate() {
+        #expect(EngineModel.StreamStats(bitrateKbps: 6000, fps: 30).figures == "6000 kbps · 30 fps")
+    }
+
+    @Test("an output that counts no bytes shows its receivers in place of a bitrate")
+    func byteLessOutputShowsReceivers() {
+        let stats = EngineModel.StreamStats(bitrateKbps: 0, fps: 60, receivers: 2, countsBytes: false)
+        #expect(stats.figures == "2 receivers · 60 fps")
+        let one = EngineModel.StreamStats(bitrateKbps: 0, fps: 60, receivers: 1, countsBytes: false)
+        #expect(one.figures == "1 receiver · 60 fps")
+    }
+
+    @Test("snapshots compare equal when matching and unequal when receivers or byte counting differ")
+    func equality() {
+        let base = EngineModel.StreamStats(bitrateKbps: 0, fps: 60, receivers: 2, countsBytes: false)
+        #expect(base == EngineModel.StreamStats(bitrateKbps: 0, fps: 60, receivers: 2, countsBytes: false))
+        #expect(base != EngineModel.StreamStats(bitrateKbps: 0, fps: 60, receivers: 3, countsBytes: false))
+        #expect(base != EngineModel.StreamStats(bitrateKbps: 0, fps: 60, receivers: 2, countsBytes: true))
+    }
 }

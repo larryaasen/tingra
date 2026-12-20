@@ -15,8 +15,9 @@ import TingraPlugInKit
 /// The main window's leading sidebar: the project's **presets** and the active
 /// one's **shots**, the **generators** that synthesize a picture or a sound,
 /// the hardware this Mac can see — cameras, displays, audio input devices,
-/// audio output devices — the **windows** and **media** the operator added,
-/// and the **destinations** the program streams to, in eleven sections.
+/// audio output devices — the **network** feeds found on the local network,
+/// the **windows** and **media** the operator added, and the
+/// **destinations** the program streams to, in twelve sections.
 ///
 /// **It is the standard macOS sidebar, and that is what makes it Liquid
 /// Glass.** The sidebar is the leading column of the window's
@@ -37,8 +38,8 @@ import TingraPlugInKit
 /// **The order is the signal path.** Presets hold shots, so they sit above
 /// them; a shot is what actually goes to air and is the app's own vocabulary
 /// (GLOSSARY.md), so it sits above the inputs it is built from; those run
-/// captured picture (cameras, displays, then the windows the operator
-/// added), synthesized picture, captured sound, synthesized sound,
+/// captured picture (cameras, displays, network feeds, then the windows the
+/// operator added), synthesized picture, captured sound, synthesized sound,
 /// then where sound is monitored; and the destinations the program leaves by
 /// are last. Top to bottom, the sidebar reads the way the signal flows.
 ///
@@ -63,7 +64,8 @@ import TingraPlugInKit
 /// shot bank it inserts a full-frame authored shot of that input, dropped on
 /// the layer editor's list it adds a layer. Its context menu offers the same
 /// as a command — **Add Shot Showing …** — for the operator working from the
-/// list rather than the bank.
+/// list rather than the bank. The rows are not buttons, because a button's
+/// press never becomes a drag (``stagingRow(_:symbol:help:menu:action:)``).
 ///
 /// A preset row is the odd one and is marked differently on purpose: switching
 /// preset is not staging, so ``EngineModel/switchPreset(to:)`` is what it
@@ -103,7 +105,10 @@ import TingraPlugInKit
 /// a row whose input is on the mixer carries a fader mark, and one whose
 /// strip is feeding the program lights the program tally. The row's context
 /// menu offers **Add to Mixer** or **Remove from Mixer**, and the row drags
-/// onto the mixer's strips.
+/// onto the mixer's strips. An input row whose input has sound beside its
+/// picture, such as a network feed or a video file, offers the same items
+/// and carries the same mark, since its sound is added by hand too
+/// (PLUGINS.md, Decision 59).
 ///
 /// **The lists are live and event-driven, with no work of their own.** Each
 /// device section reads a model list the engine already keeps current from the
@@ -208,6 +213,8 @@ struct LeadingSidebar: View {
             cameraSection
 
             displaySection
+
+            networkSection
 
             windowSection
 
@@ -396,11 +403,11 @@ struct LeadingSidebar: View {
                 presetRenameText = preset.name
                 presetBeingRenamed = preset
             }
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarPreset.row",
                 domain: .composition,
-                params: ["preset": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row, idKey: "preset")
             )
             // Exact: `PresetID` is a raw-string wrapper, so the row's id is
             // the preset's own identifier and nothing is inferred.
@@ -457,12 +464,12 @@ struct LeadingSidebar: View {
                 // reported by the menu); the alert's own button removes.
                 onRemove: { shot in shotPendingDeletion = shot }
             )
-        ) { row in
+        ) { row, activation in
             let click = ShotClick(on: .sidebar, mode: model.switchingMode)
             model.eventBus.tap(
                 click.tapName,
                 domain: .composition,
-                params: ["shot": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row, idKey: "shot")
             )
             // Exact: `ShotID` is a raw-string wrapper, so the row's id is the
             // shot's own identifier and nothing is inferred.
@@ -493,11 +500,11 @@ struct LeadingSidebar: View {
                 comment: "Device rail placeholder when no camera is discovered"
             ),
             menu: .input
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarCamera.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -532,11 +539,61 @@ struct LeadingSidebar: View {
                 comment: "Sidebar placeholder when no display is discovered"
             ),
             menu: .input
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarDisplay.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
+            )
+            Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
+        }
+    }
+
+    /// The network section: one row per network feed a plug-in has found,
+    /// a picture sent from another computer, staging that feed full
+    /// frame on preview when clicked and lit with its tally (PLUGINS.md,
+    /// Decision 59).
+    ///
+    /// The display section over another kind, and deliberately so: a
+    /// network feed is discovered as a display is and produces picture the
+    /// same way. Its row shows the name its plug-in gives it, which puts the
+    /// feed's own name before its computer's, so a name cut at its end still
+    /// tells one computer's feeds apart. Listing a feed connects to nothing; it is
+    /// received only once a shot shows it.
+    ///
+    /// A feed's sound reaches the mixer only by hand, as Decision 59 has it:
+    /// the row's **Add to Mixer**, a drag of the row onto the strips, or the
+    /// mixer's Add Channel menu, which lists the feed under the same
+    /// **Network** heading. A feed with a strip carries the on-the-mixer mark.
+    ///
+    /// An empty section says "found" rather than "connected": nothing listed
+    /// means no plug-in has found a feed, which may be no sender on the
+    /// network, no network feed plug-in installed, or Local Network access
+    /// declined.
+    private var networkSection: some View {
+        stagingSection(
+            .network,
+            header: Text(
+                "Network",
+                comment: "Sidebar section heading over the network feeds a plug-in finds on the local network"),
+            rows: SidebarRow.rows(
+                from: model.networkInputs,
+                ofKind: .network,
+                onProgram: model.programInputIDs,
+                onPreview: model.previewInputIDs,
+                onMixer: Set(model.mixerStrips.map(\.id))
+            ),
+            symbol: "network",
+            emptyLabel: Text(
+                "No network feeds found",
+                comment: "Sidebar placeholder when no plug-in has found a network feed"
+            ),
+            menu: .input
+        ) { row, activation in
+            model.eventBus.tap(
+                "sidebarNetwork.row",
+                domain: .composition,
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -586,11 +643,11 @@ struct LeadingSidebar: View {
                 comment: "Sidebar placeholder when the project holds no window inputs"
             ),
             menu: .window
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarWindow.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -658,7 +715,7 @@ struct LeadingSidebar: View {
         section(
             .destinations,
             header: Text("Destinations", comment: "Sidebar section heading over the streaming destination list"),
-            rows: SidebarRow.rows(destinations: model.destinations),
+            rows: SidebarRow.rows(destinations: model.destinations, servedSchemes: model.servedSchemes),
             symbol: "antenna.radiowaves.left.and.right",
             emptyLabel: Text(
                 "No destinations yet. Add one to stream.",
@@ -708,11 +765,11 @@ struct LeadingSidebar: View {
                 comment: "Sidebar placeholder when no video generator is registered"
             ),
             menu: .input
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarGenerator.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -732,7 +789,8 @@ struct LeadingSidebar: View {
                 from: model.videoInputs,
                 ofKind: .media,
                 onProgram: model.programInputIDs,
-                onPreview: model.previewInputIDs
+                onPreview: model.previewInputIDs,
+                onMixer: Set(model.mixerStrips.map(\.id))
             ),
             symbol: "photo",
             emptyLabel: Text(
@@ -741,11 +799,11 @@ struct LeadingSidebar: View {
             ),
             menu: .input,
             symbolForRow: { row in model.kindSymbol(forInput: InputID(rawValue: row.id)) }
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarMedia.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -774,7 +832,8 @@ struct LeadingSidebar: View {
     ///   - symbolForRow: A per-row symbol overriding `symbol`, for a section
     ///     whose rows are not all one kind of thing (the media files), or nil
     ///     (the default) to label every row with `symbol`.
-    ///   - action: What a click on a row performs, including its `tap`.
+    ///   - action: What activating a row performs, including its `tap`, given
+    ///     how the row was activated.
     /// - Returns: The section.
     private func stagingSection(
         _ id: SidebarSection,
@@ -785,7 +844,7 @@ struct LeadingSidebar: View {
         help: Text = Text("Stage on preview", comment: "Tooltip on an input tile that stages it on preview"),
         menu: RowMenu? = nil,
         symbolForRow: ((SidebarRow) -> String)? = nil,
-        action: @escaping (SidebarRow) -> Void
+        action: @escaping (SidebarRow, RowActivation) -> Void
     ) -> some View {
         Section(isExpanded: expansion(of: id)) {
             if rows.isEmpty {
@@ -819,8 +878,10 @@ struct LeadingSidebar: View {
         /// An input row's menu — **Add Shot Showing …**, adding a full-frame
         /// authored shot of the input (``EngineModel/addShot(showing:at:)``)
         /// — and its drag: the row is draggable onto the shot bank and the
-        /// layer list (``DraggedInput``). The camera, display, and video
-        /// generator rows'.
+        /// layer list (``DraggedInput``), and the mixer's strips when the
+        /// input produces sound. An input with sound also gets **Add to
+        /// Mixer** or **Remove from Mixer** (``mixerMenuItem(for:row:)``).
+        /// The camera, display, network, video generator, and media rows'.
         case input
 
         /// A window row's menu and drag: everything an input row has, then
@@ -847,55 +908,77 @@ struct LeadingSidebar: View {
     ///   - symbol: The SF Symbol for the row's section.
     ///   - help: The row's tooltip, naming what a click does.
     ///   - menu: The section's context menu, or nil for none.
-    ///   - action: What a click performs.
+    ///   - action: What activating the row performs, given how it was
+    ///     activated.
     /// - Returns: The row.
     @ViewBuilder private func stagingRow(
         _ row: SidebarRow,
         symbol: String,
         help: Text,
         menu: RowMenu?,
-        action: @escaping (SidebarRow) -> Void
+        action: @escaping (SidebarRow, RowActivation) -> Void
     ) -> some View {
-        let button = Button {
-            action(row)
-        } label: {
-            label(row, symbol: symbol)
-                // The whole row is the target, not just the glyph and the text.
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(help)
+        // Not a `Button`: a button tracks the mouse from its press to its
+        // release, so a press that moves never becomes a drag, and an input
+        // row's `.draggable` never started (found 2026-12-18; every staging
+        // row had been a plain-style button since its drag was added). The
+        // audio rows, which drag, were always a plain label. A tap gesture
+        // leaves the press to the drag: a click without movement still
+        // stages, a press that moves drags.
+        let target = label(row, symbol: symbol)
+            // The whole row is the target, not just the glyph and the text.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+            .onTapGesture { action(row, .click) }
+            // Still a button to the keyboard: with keyboard navigation on,
+            // Tab reaches the row and Space performs the click.
+            .focusable(interactions: .activate)
+            .onKeyPress(.space) {
+                action(row, .space)
+                return .handled
+            }
+            // Still a button to VoiceOver, whose press performs the click.
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action(row, .accessibility) }
+            .help(help)
 
         switch menu {
         case .shot(let onRename, let onRemove)?:
             if let shot = model.shots.first(where: { $0.id.rawValue == row.id }) {
-                button.contextMenu {
+                target.contextMenu {
                     ShotContextMenu(model: model, shot: shot, surface: .sidebar, onRename: onRename, onRemove: onRemove)
                 }
             } else {
-                button
+                target
             }
         case .preset(let onRename)?:
             if let preset = model.presets.first(where: { $0.id.rawValue == row.id }) {
-                button.contextMenu {
+                target.contextMenu {
                     PresetContextMenu(model: model, preset: preset, surface: .sidebar, onRename: onRename)
                 }
             } else {
-                button
+                target
             }
         case .input?:
             // Exact: `InputID` is a raw-string wrapper, so the row's id is the
             // input's own identifier and nothing is inferred.
             let input = InputID(rawValue: row.id)
-            button
+            target
                 .draggable(DraggedInput(id: input))
                 .contextMenu {
                     addShotMenuItem(showing: input, row: row)
+                    // An input with sound beside its picture, such as a
+                    // network feed, reaches the mixer from its own row too:
+                    // the operator adds its strip by hand (PLUGINS.md,
+                    // Decision 59), and this is the row they are looking at.
+                    if row.isOnMixer || model.audioInputs.contains(where: { $0.id == input }) {
+                        mixerMenuItem(for: input, row: row)
+                    }
                 }
         case .window?:
             let input = InputID(rawValue: row.id)
-            button
+            target
                 .draggable(DraggedInput(id: input))
                 .contextMenu {
                     addShotMenuItem(showing: input, row: row)
@@ -915,7 +998,7 @@ struct LeadingSidebar: View {
                     }
                 }
         case nil:
-            button
+            target
         }
     }
 
@@ -1007,8 +1090,7 @@ struct LeadingSidebar: View {
         if let onDelete {
             label(row, symbol: symbol)
                 // The whole row answers the right-click, not just the glyph
-                // and the text — the staging rows' rule, which they get from
-                // being buttons.
+                // and the text — the staging rows' rule.
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
                 .contextMenu {
@@ -1084,32 +1166,7 @@ struct LeadingSidebar: View {
             .contentShape(.rect)
             .draggable(DraggedInput(id: input))
             .contextMenu {
-                if row.isOnMixer {
-                    Button(role: .destructive) {
-                        model.eventBus.tap(
-                            "sidebarAudioRemoveFromMixer.menuItem",
-                            domain: .audio,
-                            params: ["id": .string(row.id), "name": .string(row.name)]
-                        )
-                        Task { await model.removeStrip(input) }
-                    } label: {
-                        Text("Remove from Mixer", comment: "Context menu item removing an audio input's channel strip")
-                    }
-                } else {
-                    Button {
-                        model.eventBus.tap(
-                            "sidebarAudioAddToMixer.menuItem",
-                            domain: .audio,
-                            params: ["id": .string(row.id), "name": .string(row.name)]
-                        )
-                        model.addStrip(for: input)
-                    } label: {
-                        Text(
-                            "Add to Mixer",
-                            comment: "Sidebar audio input row context menu: adds the input's channel strip, muted"
-                        )
-                    }
-                }
+                mixerMenuItem(for: input, row: row)
                 // An application is in the list because the operator added
                 // it, so its row is where they take it out again.
                 if model.isApplication(input) {
@@ -1130,6 +1187,45 @@ struct LeadingSidebar: View {
                     }
                 }
             }
+    }
+
+    /// A row's **Add to Mixer** or **Remove from Mixer** item, whichever the
+    /// row's state calls for, so the menu never offers what has already
+    /// happened. Shared by every row whose input produces sound: the audio
+    /// rows (``audioRow(_:symbol:)``) and the input rows that carry sound
+    /// beside their picture, such as a network feed (``RowMenu/input``).
+    ///
+    /// - Parameters:
+    ///   - input: The row's input.
+    ///   - row: The row, for its mixer state and its `tap`.
+    /// - Returns: The menu item.
+    @ViewBuilder private func mixerMenuItem(for input: InputID, row: SidebarRow) -> some View {
+        if row.isOnMixer {
+            Button(role: .destructive) {
+                model.eventBus.tap(
+                    "sidebarAudioRemoveFromMixer.menuItem",
+                    domain: .audio,
+                    params: ["id": .string(row.id), "name": .string(row.name)]
+                )
+                Task { await model.removeStrip(input) }
+            } label: {
+                Text("Remove from Mixer", comment: "Context menu item removing an audio input's channel strip")
+            }
+        } else {
+            Button {
+                model.eventBus.tap(
+                    "sidebarAudioAddToMixer.menuItem",
+                    domain: .audio,
+                    params: ["id": .string(row.id), "name": .string(row.name)]
+                )
+                model.addStrip(for: input)
+            } label: {
+                Text(
+                    "Add to Mixer",
+                    comment: "Sidebar audio input row context menu: adds the input's channel strip, muted"
+                )
+            }
+        }
     }
 
     /// A binding to whether one section is open, reporting the disclosure's
@@ -1188,6 +1284,7 @@ struct LeadingSidebar: View {
                 // the full text stays reachable as a help tag.
                 Text(verbatim: row.name)
                     .lineLimit(1)
+                    .truncationMode(.tail)
                     .foregroundStyle(row.destinationReadiness == .off ? .secondary : .primary)
                     .help(nameHelp(row))
             } icon: {
@@ -1273,7 +1370,7 @@ struct LeadingSidebar: View {
             )
         case .needsURL:
             Text(
-                "\(row.name) needs an rtmp://, rtmps://, or srt:// URL in Settings ▸ Streaming before it can be streamed to.",
+                "\(row.name) needs a streaming URL, such as rtmp://, rtmps://, or srt://, in Settings ▸ Streaming before it can be streamed to.",
                 comment:
                     "Sidebar destination row tooltip while the destination is on but has no usable URL; the placeholder is its name"
             )

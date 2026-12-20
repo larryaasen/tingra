@@ -52,20 +52,19 @@ public struct CapturedAudio: @unchecked Sendable {
     /// - Parameter t0: The session start on the master clock, shared by
     ///   every sink.
     public func rebased(by t0: CMTime) -> CapturedAudio? {
-        var timing = CMSampleTimingInfo(
-            duration: CMSampleBufferGetDuration(sampleBuffer),
-            presentationTimeStamp: CMTimeSubtract(presentationTime, t0),
-            decodeTimeStamp: .invalid
-        )
-        var copyOut: CMSampleBuffer?
-        let status = CMSampleBufferCreateCopyWithNewTiming(
-            allocator: kCFAllocatorDefault,
-            sampleBuffer: sampleBuffer,
-            sampleTimingEntryCount: 1,
-            sampleTimingArray: &timing,
-            sampleBufferOut: &copyOut
-        )
-        guard status == noErr, let copy = copyOut else { return nil }
+        // Each timing entry is moved, never rebuilt: an entry's duration is
+        // one sample's, not the buffer's, and a buffer given the wrong one
+        // claims to play for hundreds of times its length.
+        guard
+            let timings = try? sampleBuffer.sampleTimingInfos().map({ timing in
+                CMSampleTimingInfo(
+                    duration: timing.duration,
+                    presentationTimeStamp: CMTimeSubtract(timing.presentationTimeStamp, t0),
+                    decodeTimeStamp: .invalid
+                )
+            }),
+            let copy = try? CMSampleBuffer(copying: sampleBuffer, withNewTiming: timings)
+        else { return nil }
         return CapturedAudio(sampleBuffer: copy)
     }
 }

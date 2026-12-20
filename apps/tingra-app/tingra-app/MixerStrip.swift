@@ -75,22 +75,23 @@ struct MixerStrip: Identifiable, Equatable {
     var isFollowingProgram: Bool { followsProgram ?? false }
 
     /// The audio-follows-video default for an input of a given provenance:
-    /// **on for media with a picture**, off for everything else. A clip's
-    /// sound comes and goes with its picture; a microphone stays live across
-    /// takes, and a generator is a test signal the operator patched on
-    /// purpose. An **audio file** is media with no picture: it can never be
-    /// in a shot, so a strip that followed video would never reach the
-    /// program mix — music plays under the show whatever shot is up
-    /// (ARCHITECTURE.md, "Audio files as media inputs").
+    /// **on for media and network feeds with a picture**, off for everything
+    /// else. A clip's or a feed's sound comes and goes with its picture; a
+    /// microphone stays live across takes, and a generator is a test signal
+    /// the operator patched on purpose. An **audio file**, or a feed sending
+    /// sound alone, has no picture: it can never be in a shot, so a strip
+    /// that followed video would never reach the program mix — music plays
+    /// under the show whatever shot is up (ARCHITECTURE.md, "Audio files as
+    /// media inputs").
     ///
     /// - Parameters:
     ///   - kind: The input's provenance.
     ///   - hasPicture: Whether the input also produces video (true by
-    ///     default — the question only matters for media, and every media
-    ///     input but an audio file has one).
+    ///     default — the question only matters for media and network
+    ///     feeds, and all but an audio file or a sound-only feed have one).
     /// - Returns: Whether a new strip for it follows video.
     static func defaultFollowsProgram(for kind: InputKind, hasPicture: Bool = true) -> Bool {
-        kind == .media && hasPicture
+        (kind == .media || kind == .network) && hasPicture
     }
 
     /// Whether the strip reaches the program mix as far as audio follows
@@ -157,8 +158,11 @@ struct MixerStrip: Identifiable, Equatable {
     ) -> [MixerStrip] {
         // A device, never a generator or a media file: the seed is what is
         // live out of the box, and neither a test tone nor a movie's sound
-        // is what an operator asked for by launching the app.
-        let devices = inputs.filter { $0.kind != .generator && $0.kind != .media && $0.kind != .application }
+        // is what an operator asked for by launching the app. Never a network
+        // feed either: on a Mac with no microphone that would put another
+        // computer's sound on program unasked (PLUGINS.md, Decision 59).
+        let skipped: Set<InputKind> = [.generator, .media, .application, .network]
+        let devices = inputs.filter { !skipped.contains($0.kind) }
         guard let live = devices.first(where: { $0.id == defaultMicrophone }) ?? devices.first else { return [] }
         return [
             MixerStrip(
@@ -170,8 +174,8 @@ struct MixerStrip: Identifiable, Equatable {
     /// The strip an operator's **Add Channel** makes for an input: muted at
     /// unity, centered, with no effect chain, and audio follows video set
     /// explicitly by the input's kind (``defaultFollowsProgram(for:hasPicture:)``) —
-    /// on for a video file, off for a microphone, a generator, or an audio
-    /// file. Muted because adding a channel
+    /// on for a video file or a network feed, off for a microphone, a
+    /// generator, or an audio file. Muted because adding a channel
     /// is a patch, not opening the fader — an operator adding a microphone
     /// mid-show must never put it on air by doing so; the mute is the one
     /// step that does.
@@ -179,8 +183,8 @@ struct MixerStrip: Identifiable, Equatable {
     /// - Parameters:
     ///   - input: The audio input being added.
     ///   - hasPicture: Whether the input also produces video (true by
-    ///     default; false for an audio file, whose strip must not follow a
-    ///     picture it does not have).
+    ///     default; false for an audio file or a sound-only feed, whose
+    ///     strip must not follow a picture it does not have).
     /// - Returns: The new strip.
     static func added(_ input: EngineModel.InputChoice, hasPicture: Bool = true) -> MixerStrip {
         MixerStrip(

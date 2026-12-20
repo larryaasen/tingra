@@ -331,7 +331,7 @@ private struct DestinationSection: View {
         switch model.destinationStates[destination.id] {
         case .live:
             if let stats = model.destinationStats[destination.id] {
-                Text(verbatim: "\(stats.bitrateKbps) kbps · \(stats.fps) fps")
+                Text(verbatim: stats.figures)
                     .foregroundStyle(.secondary)
                     .font(.caption)
                     .monospacedDigit()

@@ -114,7 +114,8 @@ nonisolated struct ProgramStreamStartTool: Tool {
             throw ToolError(
                 identifier: .destinationNotFound,
                 message:
-                    "The open project has no enabled destination with an rtmp://, rtmps://, or srt:// URL. Add or "
+                    "The open project has no enabled destination on a scheme a loaded output serves (rtmp://, "
+                    + "rtmps://, srt://, or one a plug-in adds). Add or "
                     + "enable one in the app's Streaming settings; tingra://session lists the destinations.")
         }
         await outputs.startStreaming()

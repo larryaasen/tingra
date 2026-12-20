@@ -96,11 +96,16 @@ struct StreamValidationTests {
         _ = try parse([], url: "srt://ingest.example.com:8890?streamid=publish:mystream")
     }
 
-    @Test("an unsupported URL scheme throws a usage error")
-    func rejectedScheme() {
+    @Test("a URL with no scheme throws a usage error")
+    func urlWithoutSchemeThrows() {
         #expect(throws: (any Error).self) {
-            _ = try parse([], url: "ftp://example.com")
+            _ = try parse([], url: "no scheme here")
         }
+    }
+
+    @Test("a plug-in's scheme parses, since the output registry answers for schemes after plug-ins load")
+    func plugInSchemeParses() throws {
+        _ = try parse([], url: "ndi:Tingra%20Program")
     }
 
     @Test("key sources are mutually exclusive")
@@ -132,12 +137,12 @@ struct StreamValidationTests {
         #expect(stream.request.urls.count == 2)
     }
 
-    @Test("every repeated --url is scheme-checked, not just the first")
+    @Test("every repeated --url is checked, not just the first")
     func everyRepeatedURLIsChecked() {
         #expect(throws: (any Error).self) {
             _ = try Stream.parse([
                 "--url", "rtmp://localhost/live",
-                "--url", "ftp://example.com",
+                "--url", "no scheme here",
                 "--dry-run",
             ])
         }

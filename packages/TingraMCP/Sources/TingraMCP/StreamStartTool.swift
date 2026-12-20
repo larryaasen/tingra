@@ -49,7 +49,8 @@ struct StreamStartTool: Tool {
         "properties": .object([
             "url": schema(
                 "string",
-                "RTMP(S) or SRT destination URL, e.g. rtmp://live.twitch.tv/app. Use this for a single "
+                "Destination URL whose scheme a loaded output serves (rtmp, rtmps, srt, or a plug-in's, "
+                    + "such as ndi), e.g. rtmp://live.twitch.tv/app. Use this for a single "
                     + "destination, 'destination' for a saved one, or 'destinations' for several — only one "
                     + "of the three."),
             "key": schema("string", "Stream key for 'url'. Never returned or logged."),
@@ -229,9 +230,10 @@ struct StreamStartTool: Tool {
     }
 
     /// Parses the destinations from the `url`/`key` pair, the `destination`
-    /// selector, or the `destinations` array, validating each raw URL's
-    /// scheme. A saved destination's URL is not validated here — the store
-    /// only ever holds one the app accepted.
+    /// selector, or the `destinations` array, validating that each raw URL
+    /// parses (its scheme is checked against the output registry later). A
+    /// saved destination's URL is not validated here — the store only ever
+    /// holds one the app accepted.
     ///
     /// At most one of the three forms may be given: accepting two would leave
     /// the order (and therefore each leg's identity) ambiguous. **None is
@@ -242,7 +244,7 @@ struct StreamStartTool: Tool {
     /// - Returns: The requested destinations, numbered by position; empty
     ///   when no form was given.
     /// - Throws: A ``ToolError`` with `invalidArgument` for a duplicated,
-    ///   malformed, or unsupported destination.
+    ///   or malformed destination.
     private static func parseDestinations(_ reader: ArgumentReader) throws -> [RequestedDestinationSpec] {
         let single = reader.string("url")
         let saved = reader.string("destination")
@@ -317,13 +319,13 @@ struct StreamStartTool: Tool {
     ///   - key: The stream key for it, if given.
     ///   - index: The zero-based position, which names the leg.
     /// - Returns: The validated destination.
-    /// - Throws: A ``ToolError`` for a malformed URL or unsupported scheme.
+    /// - Throws: A ``ToolError`` for a malformed URL.
     private static func makeSpec(url: String, key: String?, index: Int) throws -> RequestedDestinationSpec {
-        guard let scheme = URL(string: url)?.scheme?.lowercased() else {
+        // Only the URL's shape is checked here; whether an output serves its
+        // scheme is the output registry's answer, given when the session's
+        // legs are built, so a plug-in's scheme (`ndi`) is accepted.
+        guard URL(string: url)?.scheme != nil else {
             throw invalid("The 'url' value is not a valid URL: '\(url)'.")
-        }
-        guard ["rtmp", "rtmps", "srt"].contains(scheme) else {
-            throw invalid("The 'url' scheme '\(scheme)' is not supported; use rtmp://, rtmps://, or srt://.")
         }
         return .raw(id: legID(index), url: url, key: key)
     }

@@ -1,40 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Drag to resize; double-click for an even split" : {
-      "comment" : "Tooltip on the split between two main window panels in Arrange mode",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Ändern der Größe ziehen; Doppelklick für eine gleichmäßige Teilung"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra para cambiar el tamaño; doble clic para dividir en partes iguales"
-          }
-        }
-      }
-    },
-    "Panel Split" : {
-      "comment" : "Accessibility label of the split between two main window panels",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereichsteilung"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "División de paneles"
-          }
-        }
-      }
-    },
     "“%@” is still being recorded. Stop the recording before moving it to the Trash." : {
       "comment" : "Reason a recording could not be moved to the Trash: it is the take being recorded; the placeholder is the file's name",
       "localizations" : {
@@ -211,8 +177,32 @@
         }
       }
     },
+    "%@ needs a streaming URL, such as rtmp://, rtmps://, or srt://, in Settings ▸ Streaming before it can be streamed to." : {
+      "comment" : "Sidebar destination row tooltip while the destination is on but has no usable URL; the placeholder is its name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt unter Einstellungen ▸ Streaming eine Streaming-URL, etwa rtmp://, rtmps:// oder srt://, bevor dorthin gestreamt werden kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ needs a streaming URL, such as rtmp://, rtmps://, or srt://, in Settings ▸ Streaming before it can be streamed to."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ necesita una URL de transmisión, como rtmp://, rtmps:// o srt://, en Ajustes ▸ Transmisión antes de poder transmitir a este destino."
+          }
+        }
+      }
+    },
     "%@ needs an rtmp://, rtmps://, or srt:// URL in Settings ▸ Streaming before it can be streamed to." : {
       "comment" : "Sidebar destination row tooltip while the destination is on but has no usable URL; the placeholder is its name",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -600,6 +590,65 @@
         }
       }
     },
+    "%lld receivers" : {
+      "comment" : "Stream figures: how many receivers are connected to an output that is pulled from rather than pushing",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Empfänger"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Empfänger"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld receiver"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld receivers"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld receptor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld receptores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "• %@: %@" : {
       "comment" : "Confirmation alert message line for an empty kind of data: its name, then “None”",
       "localizations" : {
@@ -838,8 +887,32 @@
         }
       }
     },
+    "Add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, then start again." : {
+      "comment" : "Stream error shown when no destination is enabled and has a usable URL",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügen Sie ein Ziel mit einer Streaming-URL hinzu, etwa rtmp://, rtmps:// oder srt://, und starten Sie erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, then start again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añada un destino con una URL de transmisión, como rtmp://, rtmps:// o srt://, y vuelva a iniciar."
+          }
+        }
+      }
+    },
     "Add a destination with an rtmp://, rtmps://, or srt:// URL, then start again." : {
       "comment" : "Stream error shown when no destination is enabled and has a usable URL",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2604,6 +2677,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrastra para cambiar el tamaño de la Biblioteca"
+          }
+        }
+      }
+    },
+    "Drag to resize; double-click for an even split" : {
+      "comment" : "Tooltip on the split between two main window panels in Arrange mode",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Ändern der Größe ziehen; Doppelklick für eine gleichmäßige Teilung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para cambiar el tamaño; doble clic para dividir en partes iguales"
           }
         }
       }
@@ -4480,23 +4570,6 @@
         }
       }
     },
-    "Tall Mixer" : {
-      "comment" : "Panel Layout submenu item: the mixer at full height beside the Shots and Layers panels",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hohes Mischpult"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezclador alto"
-          }
-        }
-      }
-    },
     "Monitor" : {
       "comment" : "Label of the master strip's monitor device picker",
       "localizations" : {
@@ -4646,40 +4719,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mover a la derecha"
-          }
-        }
-      }
-    },
-    "Stack Left" : {
-      "comment" : "Accessibility action stacking a main window panel under the panels to its left in Arrange mode",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Links stapeln"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apilar a la izquierda"
-          }
-        }
-      }
-    },
-    "Stack Right" : {
-      "comment" : "Accessibility action stacking a main window panel under the panels to its right in Arrange mode",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechts stapeln"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apilar a la derecha"
           }
         }
       }
@@ -4867,6 +4906,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falta la URL"
+          }
+        }
+      }
+    },
+    "Network" : {
+      "comment" : "Sidebar section heading over the network feeds a plug-in finds on the local network",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Network"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
           }
         }
       }
@@ -5280,6 +5342,29 @@
         }
       }
     },
+    "No network feeds found" : {
+      "comment" : "Sidebar placeholder when no plug-in has found a network feed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Netzwerk-Feeds gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No network feeds found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron feeds de red"
+          }
+        }
+      }
+    },
     "No Overlay Settings" : {
       "comment" : "Overlay Settings window placeholder title when no monitor overlay has settings",
       "localizations" : {
@@ -5503,6 +5588,7 @@
     },
     "No streaming output serves %@ destinations. Use rtmp, rtmps, or srt." : {
       "comment" : "Stream error when a destination's URL scheme has no registered output",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6075,6 +6161,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disposición de paneles"
+          }
+        }
+      }
+    },
+    "Panel Split" : {
+      "comment" : "Accessibility label of the split between two main window panels",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereichsteilung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "División de paneles"
           }
         }
       }
@@ -8410,6 +8513,40 @@
         }
       }
     },
+    "Stack Left" : {
+      "comment" : "Accessibility action stacking a main window panel under the panels to its left in Arrange mode",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links stapeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apilar a la izquierda"
+          }
+        }
+      }
+    },
+    "Stack Right" : {
+      "comment" : "Accessibility action stacking a main window panel under the panels to its right in Arrange mode",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechts stapeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apilar a la derecha"
+          }
+        }
+      }
+    },
     "Stage a shot on preview to edit its layers." : {
       "comment" : "Layer editor placeholder while no shot is staged or on program",
       "localizations" : {
@@ -9125,6 +9262,23 @@
         }
       }
     },
+    "Tall Mixer" : {
+      "comment" : "Panel Layout submenu item: the mixer at full height beside the Shots and Layers panels",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hohes Mischpult"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezclador alto"
+          }
+        }
+      }
+    },
     "Tally Border Width" : {
       "comment" : "View menu: the submenu of widths for every tally border, on the monitors, the shot bank, and the multiview",
       "localizations" : {
@@ -9601,8 +9755,32 @@
         }
       }
     },
+    "To start streaming, add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, and turn it on in Settings ▸ Streaming." : {
+      "comment" : "Tooltip for Start Streaming while it is disabled because no enabled destination has a usable URL",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um mit dem Streaming zu beginnen, fügen Sie unter Einstellungen ▸ Streaming ein Ziel mit einer Streaming-URL hinzu, etwa rtmp://, rtmps:// oder srt://, und aktivieren Sie es."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To start streaming, add a destination with a streaming URL, such as rtmp://, rtmps://, or srt://, and turn it on in Settings ▸ Streaming."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para empezar a transmitir, añada un destino con una URL de transmisión, como rtmp://, rtmps:// o srt://, en Ajustes ▸ Transmisión y actívelo."
+          }
+        }
+      }
+    },
     "To start streaming, add a destination with an rtmp://, rtmps://, or srt:// URL and turn it on in Settings ▸ Streaming." : {
       "comment" : "Tooltip for Start Streaming while it is disabled because no enabled destination has a usable URL",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -118,6 +118,19 @@ struct MixerStripTests {
         #expect(MixerStrip.seed(from: [Self.choice("Ableton", kind: .application)]).isEmpty)
     }
 
+    @Test("seeding never unmutes a network feed, even on a Mac with no microphone")
+    @MainActor
+    func seedingSkipsNetworkFeeds() {
+        // A feed's sound comes from another computer, which the operator
+        // adds to the mix on purpose (PLUGINS.md, Decision 59).
+        let strips = MixerStrip.seed(from: [
+            Self.choice("feed:BOOTH (Program)", kind: .network),
+            Self.choice("MacBook Pro Microphone"),
+        ])
+        #expect(strips.map(\.id.rawValue) == ["MacBook Pro Microphone"])
+        #expect(MixerStrip.seed(from: [Self.choice("feed:BOOTH (Program)", kind: .network)]).isEmpty)
+    }
+
     @Test("seeding with only generators and media yields an empty mixer")
     @MainActor
     func seedingWithOnlyGeneratorsIsEmpty() {
@@ -502,20 +515,22 @@ struct MixerStripTests {
 
     // MARK: Audio follows video
 
-    @Test("audio follows video defaults on for media and off for microphones and generators")
+    @Test("audio follows video defaults on for media and network feeds, and off for every other kind")
     @MainActor
     func followsProgramDefaultsByKind() {
         #expect(MixerStrip.defaultFollowsProgram(for: .media))
+        #expect(MixerStrip.defaultFollowsProgram(for: .network))
         #expect(MixerStrip.defaultFollowsProgram(for: .microphone) == false)
         #expect(MixerStrip.defaultFollowsProgram(for: .generator) == false)
         #expect(MixerStrip.defaultFollowsProgram(for: .application) == false)
     }
 
-    @Test("audio follows video defaults off for media with no picture, and a picture changes nothing for other kinds")
+    @Test("audio follows video defaults off with no picture, and a picture changes nothing for devices and generators")
     @MainActor
     func followsProgramDefaultsOffWithoutAPicture() {
         #expect(MixerStrip.defaultFollowsProgram(for: .media, hasPicture: true))
         #expect(MixerStrip.defaultFollowsProgram(for: .media, hasPicture: false) == false)
+        #expect(MixerStrip.defaultFollowsProgram(for: .network, hasPicture: false) == false)
         #expect(MixerStrip.defaultFollowsProgram(for: .microphone, hasPicture: true) == false)
         #expect(MixerStrip.defaultFollowsProgram(for: .generator, hasPicture: false) == false)
     }
@@ -533,6 +548,18 @@ struct MixerStripTests {
         let movie = MixerStrip.added(Self.choice("Walk-in.mov", kind: .media), hasPicture: true)
         #expect(movie.followsProgram == true)
         #expect(movie.isPresent(onProgram: []) == false)
+    }
+
+    @Test("an added network feed's strip is muted and follows video, so it is heard only while its shot is on program")
+    @MainActor
+    func addedNetworkStripFollowsVideo() {
+        let feed = Self.choice("feed:BOOTH (Program)", kind: .network)
+        let strip = MixerStrip.added(feed)
+
+        #expect(strip.isMuted)
+        #expect(strip.followsProgram == true)
+        #expect(strip.isPresent(onProgram: [feed.id]))
+        #expect(strip.isPresent(onProgram: []) == false)
     }
 
     @Test("an added strip writes audio follows video explicitly by its input's kind")
@@ -566,14 +593,16 @@ struct MixerStripTests {
             AudioChannel(input: InputID(rawValue: "Ad.mov"), name: "Ad.mov"),
             AudioChannel(input: InputID(rawValue: "mic-1"), name: "mic-1"),
             AudioChannel(input: InputID(rawValue: "440 Hz Tone"), name: "440 Hz Tone"),
+            AudioChannel(input: InputID(rawValue: "feed:BOOTH (Program)"), name: "BOOTH (Program)"),
         ]
         let discovered = [
             Self.choice("Ad.mov", kind: .media), Self.choice("mic-1"), Self.choice("440 Hz Tone", kind: .generator),
+            Self.choice("feed:BOOTH (Program)", kind: .network),
         ]
 
         let strips = MixerStrip.strips(channels: channels, discovered: discovered)
 
-        #expect(strips.map(\.followsProgram) == [true, false, false])
+        #expect(strips.map(\.followsProgram) == [true, false, false, true])
     }
 
     @Test("a dormant unauthored channel stays unresolved — off — and authors no key until its device is discovered")

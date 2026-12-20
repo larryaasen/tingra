@@ -12,8 +12,8 @@ import TingraPlugInKit
 
 /// The `devices_list` tool: input discovery for agents, mirroring
 /// `tingra-cli devices --json` (CLI.md) — the same stable identifiers and the
-/// same `cameras`/`microphones` document shape, so a script and an agent see
-/// one contract.
+/// same `cameras`/`microphones`/`network` document shape, so a script and an
+/// agent see one contract.
 struct DevicesListTool: Tool {
     /// The input registry the listing is built from.
     private let inputs: InputRegistry
@@ -26,8 +26,9 @@ struct DevicesListTool: Tool {
     let name = "devices_list"
     let title = "List Devices"
     let description =
-        "List the cameras and microphones available for capture, with the stable identifiers used "
-        + "as stream_start selectors. Mirrors `tingra-cli devices --json`."
+        "List the cameras, microphones, and network feeds (such as NDI sources) available for capture, "
+        + "with their stable identifiers; cameras and microphones are stream_start selectors. "
+        + "Mirrors `tingra-cli devices --json`."
 
     /// One optional argument, `type`, narrowing the listing to a kind.
     let inputSchema: JSONValue = .object([
@@ -35,7 +36,7 @@ struct DevicesListTool: Tool {
         "properties": .object([
             "type": .object([
                 "type": .string("string"),
-                "enum": .array([.string("camera"), .string("mic"), .string("all")]),
+                "enum": .array([.string("camera"), .string("mic"), .string("network"), .string("all")]),
                 "description": .string("Limit the listing to one input kind. Defaults to all."),
             ])
         ]),
@@ -43,19 +44,22 @@ struct DevicesListTool: Tool {
 
     func call(_ arguments: JSONValue) async throws -> JSONValue {
         let type = arguments["type"]?.stringValue ?? "all"
-        guard ["camera", "mic", "all"].contains(type) else {
+        guard ["camera", "mic", "network", "all"].contains(type) else {
             throw ToolError(
                 identifier: .invalidArgument,
-                message: "The 'type' argument must be one of 'camera', 'mic', or 'all'."
+                message: "The 'type' argument must be one of 'camera', 'mic', 'network', or 'all'."
             )
         }
         let all = await inputs.allInputs
         var result: [String: JSONValue] = [:]
-        if type != "mic" {
+        if type == "all" || type == "camera" {
             result["cameras"] = section(all, kind: .camera)
         }
-        if type != "camera" {
+        if type == "all" || type == "mic" {
             result["microphones"] = section(all, kind: .microphone)
+        }
+        if type == "all" || type == "network" {
+            result["network"] = section(all, kind: .network)
         }
         return .object(result)
     }

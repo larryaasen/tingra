@@ -124,6 +124,43 @@ struct OutputSeamTests {
         #expect(base != StreamingStatistics(bytesSent: 9, bytesPerSecond: 2, framesPerSecond: 3))
     }
 
+    @Test("The original initializer counts bytes and reports no receivers")
+    func statisticsOriginalInitializerDefaults() {
+        let statistics = StreamingStatistics(bytesSent: 1, bytesPerSecond: 2, framesPerSecond: 3)
+        #expect(statistics.countsBytes)
+        #expect(statistics.connectedReceivers == nil)
+    }
+
+    @Test("The receivers initializer keeps its receivers and whether bytes are counted")
+    func statisticsReceiversInitializer() {
+        let statistics = StreamingStatistics(
+            bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 60, connectedReceivers: 2, countsBytes: false)
+        #expect(statistics.connectedReceivers == 2)
+        #expect(!statistics.countsBytes)
+        #expect(statistics.framesPerSecond == 60)
+        let counting = StreamingStatistics(bytesSent: 1, bytesPerSecond: 2, framesPerSecond: 3, connectedReceivers: nil)
+        #expect(counting.countsBytes)
+        #expect(counting == StreamingStatistics(bytesSent: 1, bytesPerSecond: 2, framesPerSecond: 3))
+    }
+
+    @Test("Statistics differing only in receivers or byte counting compare unequal")
+    func statisticsReceiversEquality() {
+        let base = StreamingStatistics(
+            bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 1, countsBytes: false)
+        #expect(
+            base
+                == StreamingStatistics(
+                    bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 1, countsBytes: false))
+        #expect(
+            base
+                != StreamingStatistics(
+                    bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 2, countsBytes: false))
+        #expect(
+            base
+                != StreamingStatistics(
+                    bytesSent: 0, bytesPerSecond: 0, framesPerSecond: 30, connectedReceivers: 1, countsBytes: true))
+    }
+
     // MARK: - CapturedAudio.rebased(by:)
 
     @Test("Rebasing moves the PTS onto the session timeline and keeps the sample data")
@@ -134,6 +171,19 @@ struct OutputSeamTests {
         #expect(CMSampleBufferGetNumSamples(rebased.sampleBuffer) == 128)
         // The original is untouched (immutable after transfer).
         #expect(audio.presentationTime == CMTime(value: 105, timescale: 10))
+    }
+
+    @Test("Rebasing keeps the buffer's length, and each sample's, however often it is done")
+    func rebasedKeepsDuration() throws {
+        let audio = try #require(Self.makeAudio(pts: CMTime(value: 105, timescale: 10), samples: 480))
+        let once = try #require(audio.rebased(by: CMTime(value: 10, timescale: 1)))
+        let twice = try #require(once.rebased(by: CMTime(value: -3, timescale: 1)))
+        #expect(twice.presentationTime == CMTime(value: 35, timescale: 10))
+        for buffer in [audio, once, twice] {
+            #expect(CMSampleBufferGetDuration(buffer.sampleBuffer) == CMTime(value: 1, timescale: 100))
+            let timing = try buffer.sampleBuffer.sampleTimingInfo(at: 479)
+            #expect(timing.duration == CMTime(value: 1, timescale: 48_000))
+        }
     }
 
     /// Creates a mono float32 LPCM buffer with the given PTS.

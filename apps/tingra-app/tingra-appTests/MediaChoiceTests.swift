@@ -81,6 +81,21 @@ struct MediaChoiceTests {
         #expect(EngineModel.mediaChoices(from: both, producing: .audio).count == 1)
     }
 
+    @Test(
+        "a network feed is offered for a shot only when it has a picture, and a sound-only feed stays an audio choice")
+    func networkChoicesNeedAPicture() {
+        let feeds = [
+            MockInput(id: InputID(rawValue: "feed:b"), name: "Studio", kind: .network, media: [.video, .audio]),
+            MockInput(id: InputID(rawValue: "feed:a"), name: "Booth", kind: .network, media: [.video]),
+            MockInput(id: InputID(rawValue: "feed:c"), name: "Intercom", kind: .network, media: [.audio]),
+            MockInput(id: InputID(rawValue: "cam"), name: "Camera", kind: .camera, media: [.video]),
+        ]
+
+        #expect(EngineModel.networkChoices(from: feeds).map(\.id.rawValue) == ["feed:a", "feed:b"])
+        #expect(EngineModel.mediaChoices(from: feeds, producing: .audio).map(\.id.rawValue) == ["feed:c", "feed:b"])
+        #expect(EngineModel.networkChoices(from: []).isEmpty)
+    }
+
     @Test("an empty discovery list yields no choices")
     func emptyDiscoveryYieldsNothing() {
         #expect(EngineModel.mediaChoices(from: [], producing: .video).isEmpty)

@@ -148,13 +148,16 @@ struct StreamResumeOfferTests {
 
     @Test("no record offers nothing")
     func noRecord() {
-        #expect(StreamResumeOffer.decide(record: nil, projectURL: projectURL, destinations: [twitch]) == .none)
+        #expect(
+            StreamResumeOffer.decide(
+                record: nil, projectURL: projectURL, destinations: [twitch], servedSchemes: testServedSchemes) == .none)
     }
 
     @Test("the same project with a recorded destination still streamable asks, naming it")
     func sameProjectAsks() {
         let offer = StreamResumeOffer.decide(
-            record: record(["twitch", "youtube"]), projectURL: projectURL, destinations: [twitch, youtube])
+            record: record(["twitch", "youtube"]), projectURL: projectURL, destinations: [twitch, youtube],
+            servedSchemes: testServedSchemes)
 
         #expect(offer == .ask(destinations: [twitch, youtube], wentLive: wentLive))
     }
@@ -166,7 +169,8 @@ struct StreamResumeOfferTests {
         let added = DestinationEdit(id: ProjectDestinationID(rawValue: "new"), urlText: "rtmp://localhost/other")
 
         let offer = StreamResumeOffer.decide(
-            record: record(["twitch", "youtube"]), projectURL: projectURL, destinations: [twitch, disabled, added])
+            record: record(["twitch", "youtube"]), projectURL: projectURL, destinations: [twitch, disabled, added],
+            servedSchemes: testServedSchemes)
 
         #expect(offer == .ask(destinations: [twitch], wentLive: wentLive))
     }
@@ -175,7 +179,8 @@ struct StreamResumeOfferTests {
     func projectIsComparedStandardized() {
         let spelled = URL(filePath: "/Users/operator/Shows/../Shows/Friday.tingra")
 
-        let offer = StreamResumeOffer.decide(record: record(["twitch"]), projectURL: spelled, destinations: [twitch])
+        let offer = StreamResumeOffer.decide(
+            record: record(["twitch"]), projectURL: spelled, destinations: [twitch], servedSchemes: testServedSchemes)
 
         #expect(offer == .ask(destinations: [twitch], wentLive: wentLive))
     }
@@ -184,7 +189,8 @@ struct StreamResumeOfferTests {
     func projectChanged() {
         let other = URL(filePath: "/Users/operator/Shows/Saturday.tingra")
 
-        let offer = StreamResumeOffer.decide(record: record(["twitch"]), projectURL: other, destinations: [twitch])
+        let offer = StreamResumeOffer.decide(
+            record: record(["twitch"]), projectURL: other, destinations: [twitch], servedSchemes: testServedSchemes)
 
         #expect(offer == .skip(.projectChanged))
         #expect(StreamResumeOffer.SkipReason.projectChanged.rawValue == "projectChanged")
@@ -199,7 +205,8 @@ struct StreamResumeOfferTests {
 
         for destinations in [[], [disabled], [unusable], [youtube]] {
             let offer = StreamResumeOffer.decide(
-                record: record(["twitch"]), projectURL: projectURL, destinations: destinations)
+                record: record(["twitch"]), projectURL: projectURL, destinations: destinations,
+                servedSchemes: testServedSchemes)
             #expect(offer == .skip(.noDestinations))
         }
         #expect(StreamResumeOffer.SkipReason.noDestinations.rawValue == "noDestinations")
@@ -212,10 +219,12 @@ struct StreamResumeOfferTests {
         disabled.isEnabled = false
         let all = [twitch, youtube, added]
 
-        #expect(DestinationEdit.streamable(in: all) == all)
-        #expect(DestinationEdit.streamable(in: all, only: [twitch.id]) == [twitch])
-        #expect(DestinationEdit.streamable(in: [twitch, disabled], only: [twitch.id, youtube.id]) == [twitch])
-        #expect(DestinationEdit.streamable(in: all, only: []).isEmpty)
+        #expect(DestinationEdit.streamable(in: all, servedSchemes: testServedSchemes) == all)
+        #expect(DestinationEdit.streamable(in: all, servedSchemes: testServedSchemes, only: [twitch.id]) == [twitch])
+        #expect(
+            DestinationEdit.streamable(
+                in: [twitch, disabled], servedSchemes: testServedSchemes, only: [twitch.id, youtube.id]) == [twitch])
+        #expect(DestinationEdit.streamable(in: all, servedSchemes: testServedSchemes, only: []).isEmpty)
     }
 
     @Test("the record names the destinations that went live, not one that rejected the connection")
@@ -224,12 +233,18 @@ struct StreamResumeOfferTests {
         disabled.isEnabled = false
         let all = [twitch, youtube, disabled]
 
-        #expect(StreamResumeOffer.liveDestinationIDs(of: all, states: [:]) == ["twitch", "youtube"])
         #expect(
-            StreamResumeOffer.liveDestinationIDs(of: all, states: [twitch.id: .live, youtube.id: .rejected])
+            StreamResumeOffer.liveDestinationIDs(of: all, servedSchemes: testServedSchemes, states: [:]) == [
+                "twitch", "youtube",
+            ])
+        #expect(
+            StreamResumeOffer.liveDestinationIDs(
+                of: all, servedSchemes: testServedSchemes, states: [twitch.id: .live, youtube.id: .rejected])
                 == ["twitch"])
         #expect(
-            StreamResumeOffer.liveDestinationIDs(of: all, states: [twitch.id: .rejected, youtube.id: .rejected]).isEmpty
+            StreamResumeOffer.liveDestinationIDs(
+                of: all, servedSchemes: testServedSchemes, states: [twitch.id: .rejected, youtube.id: .rejected]
+            ).isEmpty
         )
     }
 

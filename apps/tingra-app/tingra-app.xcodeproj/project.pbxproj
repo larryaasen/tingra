@@ -616,6 +616,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Tingra composites your camera into the program.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Larry Aasen.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Tingra connects to other computers on your local network, such as a streaming server or a computer sending video.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Tingra mixes your microphone into the program.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -653,6 +654,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Tingra composites your camera into the program.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Larry Aasen.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Tingra connects to other computers on your local network, such as a streaming server or a computer sending video.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Tingra mixes your microphone into the program.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

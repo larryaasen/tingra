@@ -46,11 +46,6 @@ public final class CoreImageShotRenderer: ShotRenderer {
     /// GPU-free pixel checks.
     private let context: CIContext
 
-    /// The output color space Core Image renders into: sRGB, tagged BT.709
-    /// on the buffer afterward — the same SDR convention the generators use
-    /// (their working space is device RGB with BT.709 tags).
-    private let outputColorSpace: CGColorSpace
-
     /// The output buffer pool, `IOSurface`-backed 32BGRA. Created lazily for
     /// the program size and rebuilt if the size changes.
     private var pool: CVPixelBufferPool?
@@ -90,7 +85,6 @@ public final class CoreImageShotRenderer: ShotRenderer {
         } else {
             self.context = CIContext()
         }
-        self.outputColorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         self.makeVideoEffect = makeVideoEffect
     }
 
@@ -106,7 +100,6 @@ public final class CoreImageShotRenderer: ShotRenderer {
     ///     initializer); nil renders every chain as pass-through.
     public init(context: CIContext, makeVideoEffect: VideoEffectFactory? = nil) {
         self.context = context
-        self.outputColorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         self.makeVideoEffect = makeVideoEffect
     }
 
@@ -461,11 +454,14 @@ public final class CoreImageShotRenderer: ShotRenderer {
         return output
     }
 
-    /// Renders a composited image into a fresh output buffer, tags it
-    /// BT.709, and stamps it with the tick time — the shared tail of both
-    /// render paths. Throws when Core Image cannot complete the render, so
-    /// the compositor skips the tick and reports the episode (the
-    /// ``ShotRenderer`` contract) instead of the process aborting.
+    /// Renders a composited image into a fresh output buffer tagged BT.709
+    /// and stamps it with the tick time — the shared tail of every render
+    /// path. The tags go on **before** the render, because they are what
+    /// names the color space the pixels are written in
+    /// (``render(_:into:bounds:context:)``). Throws when Core Image cannot
+    /// complete the render, so the compositor skips the tick and reports the
+    /// episode (the ``ShotRenderer`` contract) instead of the process
+    /// aborting.
     private func renderToBuffer(
         _ image: CIImage,
         format: ProgramFormat,
@@ -473,12 +469,12 @@ public final class CoreImageShotRenderer: ShotRenderer {
     ) throws(ShotRenderFailure) -> CapturedFrame {
         let buffer = try makeOutputBuffer(width: format.width, height: format.height)
         let programRect = CGRect(x: 0, y: 0, width: format.width, height: format.height)
+        tagBT709(buffer)
         do {
-            try Self.render(image, into: buffer, bounds: programRect, context: context, colorSpace: outputColorSpace)
+            try Self.render(image, into: buffer, bounds: programRect, context: context)
         } catch {
             throw .renderIncomplete(code: (error as NSError).code)
         }
-        tagBT709(buffer)
         return CapturedFrame(pixelBuffer: buffer, presentationTime: time)
     }
 
@@ -492,13 +488,22 @@ public final class CoreImageShotRenderer: ShotRenderer {
     /// reports the same condition as a thrown error, which lets one tick be
     /// dropped instead — a renderer problem must never crash the process.
     ///
+    /// The pixels are written in the color space the buffer's own tags name,
+    /// which is the render destination's default, so a buffer must be tagged
+    /// first. Core Image decodes a tagged layer through that same space, so
+    /// the two conversions cancel and an untouched layer keeps its code
+    /// values. No named space stands in for it: sRGB has another transfer
+    /// curve, and so does `CGColorSpace.itur_709`, whose encoding is not the
+    /// inverse of how Core Image decodes BT.709 tags. Either one shifts
+    /// every midtone.
+    ///
     /// - Parameters:
     ///   - image: The composited image to render.
-    ///   - buffer: The destination pixel buffer.
+    ///   - buffer: The destination pixel buffer, already tagged with its
+    ///     color.
     ///   - bounds: The region of `image` to render, placed at the buffer's
     ///     origin.
     ///   - context: The Core Image context that runs the render.
-    ///   - colorSpace: The color space the buffer's pixels are written in.
     /// - Throws: Core Image's error when the task cannot be started (for
     ///   example the image and destination do not intersect) or does not
     ///   complete (for example an intermediate cannot be allocated).
@@ -506,14 +511,12 @@ public final class CoreImageShotRenderer: ShotRenderer {
         _ image: CIImage,
         into buffer: CVPixelBuffer,
         bounds: CGRect,
-        context: CIContext,
-        colorSpace: CGColorSpace
+        context: CIContext
     ) throws {
         let destination = CIRenderDestination(pixelBuffer: buffer)
-        destination.colorSpace = colorSpace
         let task = try context.startTask(toRender: image, from: bounds, to: destination, at: .zero)
         // Waiting keeps the old synchronous contract: the buffer is fully
-        // written before it is tagged and handed to the program's sinks.
+        // written before it is handed to the program's sinks.
         _ = try task.waitUntilCompleted()
     }
 

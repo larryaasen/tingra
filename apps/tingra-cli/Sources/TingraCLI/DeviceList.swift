@@ -9,7 +9,7 @@
 
 import TingraPlugInKit
 
-/// One input in `devices` output: a camera or a microphone.
+/// One input in `devices` output: a camera, a microphone, or a network feed.
 ///
 /// The JSON keys are a stable scripting contract (CLI.md; the `devices_list`
 /// MCP tool reuses the same shape) — camelCase, mapped explicitly, never
@@ -40,22 +40,30 @@ struct Device: Codable, Equatable {
 /// it was requested but nothing is connected — scripts can rely on the
 /// distinction.
 struct DeviceList: Codable, Equatable {
-    /// The discovered cameras; absent under `--type mic`.
+    /// The discovered cameras; absent unless `--type` is `camera` or `all`.
     let cameras: [Device]?
 
-    /// The discovered microphones; absent under `--type camera`.
+    /// The discovered microphones; absent unless `--type` is `mic` or `all`.
     let microphones: [Device]?
+
+    /// The discovered network feeds, such as NDI sources a plug-in finds;
+    /// absent unless `--type` is `network` or `all` (PLUGINS.md, Decision
+    /// 59). An added key in the scripting contract, so a script reading only
+    /// the first two sections is unaffected.
+    let network: [Device]?
 
     /// The stable JSON keys.
     private enum CodingKeys: String, CodingKey {
         case cameras
         case microphones
+        case network
     }
 
     /// Creates a listing from already-built sections (tests and decoding).
-    init(cameras: [Device]?, microphones: [Device]?) {
+    init(cameras: [Device]?, microphones: [Device]?, network: [Device]? = nil) {
         self.cameras = cameras
         self.microphones = microphones
+        self.network = network
     }
 }
 
@@ -72,9 +80,14 @@ extension DeviceList {
                 .enumerated()
                 .map { Device(index: $0.offset, name: $0.element.name, id: $0.element.id.rawValue) }
         }
+        /// Whether `--type` asks for the section of one kind.
+        func includes(_ requested: DeviceType) -> Bool {
+            type == .all || type == requested
+        }
         self.init(
-            cameras: type == .mic ? nil : section(.camera),
-            microphones: type == .camera ? nil : section(.microphone)
+            cameras: includes(.camera) ? section(.camera) : nil,
+            microphones: includes(.mic) ? section(.microphone) : nil,
+            network: includes(.network) ? section(.network) : nil
         )
     }
 
@@ -87,6 +100,9 @@ extension DeviceList {
         }
         if let microphones {
             sections.append(Self.section(titled: "MICROPHONES", devices: microphones))
+        }
+        if let network {
+            sections.append(Self.section(titled: "NETWORK", devices: network))
         }
         return sections.joined(separator: "\n")
     }

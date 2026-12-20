@@ -24,8 +24,22 @@ private struct Pixel: Equatable {
     let alpha: UInt8
 }
 
-/// Creates a solid-color `width`×`height` 32BGRA buffer for use as an input
-/// frame. Color components are `0`...`255`, straight (non-premultiplied).
+/// Tags a buffer BT.709, as every input does at its seam: an untagged buffer
+/// is a defect, and Core Image would read it as sRGB.
+private func tagBT709(_ buffer: CVPixelBuffer) {
+    let tags: [(CFString, CFString)] = [
+        (kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_ITU_R_709_2),
+        (kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_ITU_R_709_2),
+        (kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2),
+    ]
+    for (key, value) in tags {
+        CVBufferSetAttachment(buffer, key, value, .shouldPropagate)
+    }
+}
+
+/// Creates a solid-color `width`×`height` 32BGRA buffer, tagged BT.709, for
+/// use as an input frame. Color components are `0`...`255`, straight
+/// (non-premultiplied).
 private func makeSolidBuffer(width: Int, height: Int, red: UInt8, green: UInt8, blue: UInt8) -> CVPixelBuffer {
     var bufferOut: CVPixelBuffer?
     CVPixelBufferCreate(
@@ -37,6 +51,7 @@ private func makeSolidBuffer(width: Int, height: Int, red: UInt8, green: UInt8, 
         &bufferOut
     )
     let buffer = bufferOut!
+    tagBT709(buffer)
     CVPixelBufferLockBaseAddress(buffer, [])
     defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
     let base = CVPixelBufferGetBaseAddress(buffer)!.assumingMemoryBound(to: UInt8.self)
@@ -113,6 +128,81 @@ struct CoreImageShotRendererTests {
         #expect(program.presentationTime == CMTime(value: 5, timescale: 30))
     }
 
+    /// Whether two pixels match within one 8-bit code value per channel, the
+    /// rounding one pass through Core Image's working space may cost.
+    private func isWithinOneCodeValue(_ lhs: Pixel, _ rhs: Pixel) -> Bool {
+        abs(Int(lhs.red) - Int(rhs.red)) <= 1 && abs(Int(lhs.green) - Int(rhs.green)) <= 1
+            && abs(Int(lhs.blue) - Int(rhs.blue)) <= 1 && lhs.alpha == rhs.alpha
+    }
+
+    /// The colors the code value tests run: a gray ramp, black and white
+    /// included, and the 75 % bars (white is the ramp's 191).
+    private static let referenceColors: [[UInt8]] =
+        [0, 1, 16, 32, 64, 96, 128, 160, 191, 220, 235, 254, 255].map { [$0, $0, $0] } + [
+            [191, 191, 0], [0, 191, 191], [0, 191, 0], [191, 0, 191], [191, 0, 0], [0, 0, 191],
+        ]
+
+    @Test("a full-frame opaque layer leaves the program with its input's code values", arguments: referenceColors)
+    func fullFrameLayerKeepsItsCodeValues(color: [UInt8]) throws {
+        let format = ProgramFormat(width: 4, height: 4, frameRate: 30)
+        let input = InputID(rawValue: "bars")
+        let frame = solidFrame(red: color[0], green: color[1], blue: color[2])
+
+        // The software context and the production one, which is Metal-backed
+        // where there is a GPU.
+        for renderer in [makeRenderer(), CoreImageShotRenderer()] {
+            let program = try renderer.render(
+                shot: Shot(name: "Full frame", layers: [Layer(input: input)]),
+                frames: [input: frame], format: format, time: .zero)
+
+            let pixel = readPixel(program.pixelBuffer, x: 2, y: 2)
+            #expect(isWithinOneCodeValue(pixel, readPixel(frame.pixelBuffer, x: 2, y: 2)), "\(pixel)")
+        }
+    }
+
+    @Test("every transition's endpoints and a barely begun fade keep the input's code values")
+    func programStagesKeepCodeValues() throws {
+        let renderer = makeRenderer()
+        let format = ProgramFormat(width: 4, height: 4, frameRate: 30)
+        let input = InputID(rawValue: "bars")
+        let frames = [input: solidFrame(red: 191, green: 128, blue: 64)]
+        let shot = Shot(name: "Full frame", layers: [Layer(input: input)])
+        let expected = Pixel(blue: 64, green: 128, red: 191, alpha: 255)
+
+        let stages = [
+            try renderer.renderDissolve(
+                from: shot, to: shot, progress: 0.5, frames: frames, format: format, time: .zero),
+            try renderer.renderWipe(
+                from: shot, to: shot, edge: .left, progress: 1, frames: frames, format: format, time: .zero),
+            try renderer.renderShader(
+                from: shot, to: shot, shader: .iris, progress: 1, frames: frames, format: format, time: .zero),
+            // The fade reads the composited program frame back, so a second
+            // pass must not move the values either.
+            try renderer.renderFaded(
+                try renderer.render(shot: shot, frames: frames, format: format, time: .zero),
+                toBlack: 0, format: format, time: .zero),
+        ]
+        for program in stages {
+            let pixel = readPixel(program.pixelBuffer, x: 2, y: 2)
+            #expect(isWithinOneCodeValue(pixel, expected), "\(pixel)")
+        }
+    }
+
+    @Test("a shot's sRGB background color is converted into the program's BT.709 values")
+    func backgroundColorIsConvertedToProgramSpace() throws {
+        let format = ProgramFormat(width: 4, height: 4, frameRate: 30)
+        let gray = 191.0 / 255
+        let shot = Shot(
+            name: "Gray", layers: [], background: BackgroundColor(red: gray, green: gray, blue: gray, alpha: 1))
+
+        let program = try makeRenderer().render(shot: shot, frames: [:], format: format, time: .zero)
+
+        // sRGB 191 is BT.709 183: read back through the frame's tags, the
+        // operator's color is what a monitor shows.
+        let pixel = readPixel(program.pixelBuffer, x: 2, y: 2)
+        #expect(isWithinOneCodeValue(pixel, Pixel(blue: 183, green: 183, red: 183, alpha: 255)), "\(pixel)")
+    }
+
     @Test("a layer's normalized top-left frame places it in the top-left of the program (Y-flip correct)")
     func layerPlacementRespectsTopLeftOrigin() throws {
         let renderer = makeRenderer()
@@ -176,15 +266,13 @@ struct CoreImageShotRendererTests {
     func unperformableRenderThrows() {
         let context = CIContext(options: [.useSoftwareRenderer: true])
         let buffer = makeSolidBuffer(width: 4, height: 4, red: 0, green: 0, blue: 0)
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
         // An image entirely outside the rendered region is one render
         // failure a test can provoke deterministically; allocation failure
         // under memory pressure takes the same thrown path.
         let offscreen = CIImage(color: .red).cropped(to: CGRect(x: 100, y: 100, width: 4, height: 4))
 
         #expect(throws: (any Error).self) {
-            try CoreImageShotRenderer.render(
-                offscreen, into: buffer, bounds: .null, context: context, colorSpace: colorSpace)
+            try CoreImageShotRenderer.render(offscreen, into: buffer, bounds: .null, context: context)
         }
     }
 
@@ -203,11 +291,10 @@ struct CoreImageShotRendererTests {
     func throwingRenderWritesPixels() throws {
         let context = CIContext(options: [.useSoftwareRenderer: true])
         let buffer = makeSolidBuffer(width: 4, height: 4, red: 0, green: 0, blue: 0)
-        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         let bounds = CGRect(x: 0, y: 0, width: 4, height: 4)
         let red = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: bounds)
 
-        try CoreImageShotRenderer.render(red, into: buffer, bounds: bounds, context: context, colorSpace: colorSpace)
+        try CoreImageShotRenderer.render(red, into: buffer, bounds: bounds, context: context)
 
         #expect(readPixel(buffer, x: 2, y: 2) == Pixel(blue: 0, green: 0, red: 255, alpha: 255))
     }
@@ -928,18 +1015,14 @@ struct CoreImageShotRendererTests {
         // both — the reason the fade reuses the dissolve's convention
         // rather than inventing a second one.
         //
-        // They track rather than match exactly, and the gap is inherent to
-        // the master stage rather than a defect: the fade darkens the
-        // *already-composited, BT.709-tagged* program frame, where the
-        // dissolve blends the source images in one pass, so the fade's
-        // input has been through one more encode/decode of the pipeline's
-        // 8-bit working format. A handful of code values at the midpoint,
-        // and none at either endpoint.
+        // They match to a code value or so: the fade's input has been
+        // through one more encode and decode of the pipeline's 8-bit
+        // working format than the dissolve's.
         let fadedPixel = readPixel(faded.pixelBuffer, x: 2, y: 2)
         let dissolvedPixel = readPixel(dissolved.pixelBuffer, x: 2, y: 2)
-        #expect(abs(Int(fadedPixel.red) - Int(dissolvedPixel.red)) <= 10)
-        #expect(abs(Int(fadedPixel.green) - Int(dissolvedPixel.green)) <= 10)
-        #expect(abs(Int(fadedPixel.blue) - Int(dissolvedPixel.blue)) <= 10)
+        #expect(abs(Int(fadedPixel.red) - Int(dissolvedPixel.red)) <= 2)
+        #expect(abs(Int(fadedPixel.green) - Int(dissolvedPixel.green)) <= 2)
+        #expect(abs(Int(fadedPixel.blue) - Int(dissolvedPixel.blue)) <= 2)
     }
 
     @Test("the faded frame carries the tick's time and the BT.709 tags every buffer must")

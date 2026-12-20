@@ -131,6 +131,19 @@ public protocol Input: ParameterDescribing {
     ///
     /// - Returns: The current payload; empty by default.
     func currentParameters() async -> [String: JSONValue]
+
+    /// Tells the input where its picture is now, so an input that can pass
+    /// tally on lights its device's own lamp: an NDI source's red light
+    /// while it is on air (PLUGINS.md, Decision 63).
+    ///
+    /// A host with a program and a preview to tell apart (the app) calls it
+    /// whenever the input's tally changes, running or not, and may repeat
+    /// the current tally after inputs come and go, so treat a repeat as no
+    /// change; one without (the CLI, the daemon) never calls it. The default
+    /// does nothing, for an input with no lamp to light.
+    ///
+    /// - Parameter tally: The input's tally.
+    func setTally(_ tally: InputTally) async
 }
 
 extension Input {
@@ -146,6 +159,9 @@ extension Input {
     /// By default an input's settings live only in the host, so it reports
     /// none of its own.
     public func currentParameters() async -> [String: JSONValue] { [:] }
+
+    /// By default an input has no tally lamp, so it ignores its tally.
+    public func setTally(_ tally: InputTally) async {}
 
     /// By default an input produces no video: an already-finished stream.
     /// Video inputs (cameras, displays, video generators) override this.

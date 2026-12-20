@@ -64,11 +64,20 @@ struct DeviceEventFilterTests {
         #expect(filter(try #require(await deviceEvent(name: "device.disconnected", kind: "microphone"))))
     }
 
+    @Test("--type network passes network feeds and drops cameras and microphones")
+    func networkFiltersLikeListing() async throws {
+        let filter = Devices.deviceEventFilter(for: .network)
+        #expect(filter(try #require(await deviceEvent(name: "device.connected", kind: "network"))))
+        #expect(!filter(try #require(await deviceEvent(name: "device.connected", kind: "camera"))))
+        #expect(!filter(try #require(await deviceEvent(name: "device.disconnected", kind: "microphone"))))
+    }
+
     @Test("non-device events pass through every type filter — errors must never be silenced")
     func nonDeviceEventsAlwaysPass() async throws {
         let errorEvent = try #require(await makeEvent(group: .error, name: "input.resolve", params: nil))
         #expect(Devices.deviceEventFilter(for: .camera)(errorEvent))
         #expect(Devices.deviceEventFilter(for: .mic)(errorEvent))
+        #expect(Devices.deviceEventFilter(for: .network)(errorEvent))
     }
 }
 

@@ -17,12 +17,13 @@ import TingraPlugInKit
 /// the end of the row, muted (``EngineModel/addStrip(for:)``;
 /// ARCHITECTURE.md, "Per-strip routing", the amendment of 2026-11-07).
 ///
-/// The items group the way the sidebar does — the microphones, then the
-/// audio generators, then the media files with sound — under the sidebar's
-/// own section headings, so an input is found under the same word in both
-/// places. A group with nothing to offer is left out, and when every audio
-/// input is already a strip the menu says so, disabled, rather than opening
-/// empty: an answer, not a blank menu.
+/// The items group the way the sidebar does — the microphones and the
+/// applications, then the audio generators, then the media files with
+/// sound, then the network feeds — under the sidebar's own section
+/// headings, so an input is found under the same word in both places
+/// (``ChannelGroup``). A group with nothing to offer is left out, and when every
+/// audio input is already a strip the menu says so, disabled, rather than
+/// opening empty: an answer, not a blank menu.
 struct AddChannelMenu: View {
     /// The engine model the items add through, and report their `tap` to.
     let model: EngineModel
@@ -41,22 +42,9 @@ struct AddChannelMenu: View {
                 }
                 .disabled(true)
             } else {
-                group(
-                    Text("Audio Inputs", comment: "Sidebar section heading over the audio input device list"),
-                    inputs: available.filter { $0.kind == .microphone }
-                )
-                group(
-                    Text("Audio Generators", comment: "Sidebar section heading over the audio generators"),
-                    inputs: available.filter { $0.kind == .generator }
-                )
-                group(
-                    Text(
-                        "Media",
-                        comment:
-                            "Library tab listing the project's media files\nSidebar section heading over the project's media files"
-                    ),
-                    inputs: available.filter { $0.kind == .media }
-                )
+                ForEach(ChannelGroup.allCases, id: \.self) { group in
+                    self.group(group.title, inputs: group.inputs(from: available))
+                }
             }
         } label: {
             Image(systemName: "plus.circle")
@@ -73,6 +61,69 @@ struct AddChannelMenu: View {
         .focusEffectDisabled()
         .help(Text("Add an audio input to the mixer", comment: "Tooltip on the mixer's Add Channel menu"))
         .accessibilityLabel(Text("Add Channel", comment: "Accessibility label of the mixer's Add Channel menu"))
+    }
+
+    /// One group of the menu: a sidebar section's heading over the audio
+    /// inputs of the kinds that section lists, in the sidebar's order.
+    ///
+    /// Every kind an audio input can have belongs to exactly one group, so
+    /// no input the mixer can take is left out of the menu: a kind missing
+    /// here is an input the operator can see in the sidebar and cannot add.
+    enum ChannelGroup: CaseIterable {
+        /// The microphones and the applications: the sidebar's **Audio
+        /// Inputs** section, which lists both.
+        case audioInputs
+
+        /// The synthesized sounds, such as the tone: **Audio Generators**.
+        case audioGenerators
+
+        /// The project's files with sound: **Media**.
+        case media
+
+        /// The feeds a plug-in finds on the local network, picture and
+        /// sound: **Network** (PLUGINS.md, Decision 59). The operator adds a
+        /// feed's strip by hand, so this group is how one reaches the mixer.
+        case network
+
+        /// The input kinds the group lists.
+        var kinds: Set<InputKind> {
+            switch self {
+            case .audioInputs: [.microphone, .application]
+            case .audioGenerators: [.generator]
+            case .media: [.media]
+            case .network: [.network]
+            }
+        }
+
+        /// The group's heading: the sidebar's own heading for the same
+        /// section, the same localized string.
+        var title: Text {
+            switch self {
+            case .audioInputs:
+                Text("Audio Inputs", comment: "Sidebar section heading over the audio input device list")
+            case .audioGenerators:
+                Text("Audio Generators", comment: "Sidebar section heading over the audio generators")
+            case .media:
+                Text(
+                    "Media",
+                    comment:
+                        "Library tab listing the project's media files\nSidebar section heading over the project's media files"
+                )
+            case .network:
+                Text(
+                    "Network",
+                    comment: "Sidebar section heading over the network feeds a plug-in finds on the local network")
+            }
+        }
+
+        /// The inputs this group lists.
+        ///
+        /// - Parameter available: The audio inputs not on the mixer yet, in
+        ///   the model's stable order.
+        /// - Returns: Those of the group's kinds, in the same order.
+        func inputs(from available: [EngineModel.InputChoice]) -> [EngineModel.InputChoice] {
+            available.filter { kinds.contains($0.kind) }
+        }
     }
 
     /// One headed group of inputs, each item adding that input's strip — or

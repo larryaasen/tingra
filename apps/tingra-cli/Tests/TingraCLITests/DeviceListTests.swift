@@ -89,6 +89,34 @@ struct DeviceListBuildingTests {
         let listing = DeviceList(inputs: [], type: .all)
         #expect(listing.cameras == [])
         #expect(listing.microphones == [])
+        #expect(listing.network == [])
+    }
+
+    @Test("network feeds get their own section and never appear as cameras")
+    func networkFeedsListSeparately() throws {
+        let inputs =
+            fixtureInputs + [
+                MockInput("ndi:STUDIO-MAC (Camera 2)", "STUDIO-MAC (Camera 2)", .network),
+                MockInput("ndi:BOOTH (Program)", "BOOTH (Program)", .network),
+            ]
+        let listing = DeviceList(inputs: inputs, type: .all)
+        let network = try #require(listing.network)
+        #expect(
+            network == [
+                Device(index: 0, name: "BOOTH (Program)", id: "ndi:BOOTH (Program)"),
+                Device(index: 1, name: "STUDIO-MAC (Camera 2)", id: "ndi:STUDIO-MAC (Camera 2)"),
+            ])
+        #expect(listing.cameras?.contains { $0.id.hasPrefix("ndi:") } == false)
+    }
+
+    @Test("--type network lists only network feeds")
+    func typeNetworkListsOnlyNetwork() {
+        let listing = DeviceList(inputs: fixtureInputs, type: .network)
+        #expect(listing.cameras == nil)
+        #expect(listing.microphones == nil)
+        #expect(listing.network == [])
+        #expect(DeviceList(inputs: fixtureInputs, type: .camera).network == nil)
+        #expect(DeviceList(inputs: fixtureInputs, type: .mic).network == nil)
     }
 }
 
@@ -104,6 +132,8 @@ struct DeviceListTableTests {
             MICROPHONES
               0  MacBook Pro Microphone  (id: BuiltInMicrophoneDevice)
               1  Shure MV7               (id: AppleUSBAudioEngine:Shure:MV7)
+            NETWORK
+              (none)
             """
         #expect(table == expected)
     }
@@ -132,6 +162,7 @@ struct DeviceListCodableTests {
         let json = String(decoding: data, as: UTF8.self)
         #expect(json.contains(#""cameras""#))
         #expect(json.contains(#""microphones""#))
+        #expect(json.contains(#""network""#))
         #expect(json.contains(#""index""#))
         #expect(json.contains(#""name""#))
         #expect(json.contains(#""id""#))
@@ -145,6 +176,7 @@ struct DeviceListCodableTests {
         let decoded = try JSONDecoder().decode(DeviceList.self, from: Data("{}".utf8))
         #expect(decoded.cameras == nil)
         #expect(decoded.microphones == nil)
+        #expect(decoded.network == nil)
     }
 
     @Test(
@@ -165,7 +197,9 @@ struct DeviceListCodableTests {
         let a = DeviceList(cameras: [Device(index: 0, name: "A", id: "1")], microphones: nil)
         let b = DeviceList(cameras: [Device(index: 0, name: "A", id: "1")], microphones: nil)
         let c = DeviceList(cameras: [Device(index: 0, name: "B", id: "2")], microphones: nil)
+        let d = DeviceList(cameras: [Device(index: 0, name: "A", id: "1")], microphones: nil, network: [])
         #expect(a == b)
         #expect(a != c)
+        #expect(a != d)
     }
 }

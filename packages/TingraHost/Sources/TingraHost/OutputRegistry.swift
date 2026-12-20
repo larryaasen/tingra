@@ -128,6 +128,31 @@ public actor OutputRegistry {
         providersByScheme[scheme.lowercased()]
     }
 
+    /// Every URL scheme a registered streaming provider serves, lowercase
+    /// and sorted: what a front end accepts in a destination URL, in place
+    /// of a fixed list, so a plug-in's scheme (`ndi`) is accepted as soon as
+    /// its provider registers (PLUGINS.md, Decision 62).
+    public var servedSchemes: [String] {
+        providersByScheme.keys.sorted()
+    }
+
+    /// The developer-facing message for a destination whose scheme no
+    /// registered provider serves, naming the schemes that are served, so
+    /// every front end refuses an unserved scheme in the same words.
+    ///
+    /// - Parameter scheme: The destination URL's scheme.
+    /// - Returns: The message, naming the fix.
+    public func unservedSchemeMessage(for scheme: String) -> String {
+        let served = servedSchemes
+        guard !served.isEmpty else {
+            return "No registered output serves '\(scheme):' destinations, and no output plug-in is loaded "
+                + "to serve any. Check the plug-ins with `tingra-cli plug-ins`."
+        }
+        let list = served.map { "\($0):" }.joined(separator: ", ")
+        return "No registered output serves '\(scheme):' destinations. Use a destination whose URL starts "
+            + "with one of the schemes the loaded outputs serve: \(list)."
+    }
+
     /// Every registered streaming provider's destination templates, sorted
     /// by name — what a host offers when the operator adds a destination
     /// (DESTINATIONS.md, "Destination templates").

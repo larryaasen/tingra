@@ -69,8 +69,8 @@ struct SidebarRow: Identifiable, Equatable {
     /// but it now says which state it is in.
     let destinationReadiness: DestinationReadiness?
 
-    /// Whether an audio row's input has a channel strip on the mixer — false
-    /// for every row that is not an audio input.
+    /// Whether a row's input has a channel strip on the mixer — false for
+    /// every row whose input produces no sound.
     ///
     /// A separate mark beside the tally, not a tally state: the tally answers
     /// "is this feeding the program", and a muted strip is on the mixer
@@ -79,12 +79,12 @@ struct SidebarRow: Identifiable, Equatable {
     let isOnMixer: Bool
 
     /// Whether a destination contributes a leg to the next stream — the
-    /// sidebar's reading of ``DestinationEdit/isStreamable``, split by the
-    /// reason it is not.
+    /// sidebar's reading of ``DestinationEdit/isStreamable(servedSchemes:)``,
+    /// split by the reason it is not.
     ///
     /// A readiness, not a live state: whether the destination is on air,
     /// reconnecting, or rejected is the streaming panel's to report (see
-    /// ``rows(destinations:)``). This answers only "will Start Streaming
+    /// ``rows(destinations:servedSchemes:)``). This answers only "will Start Streaming
     /// stream here".
     enum DestinationReadiness: Equatable {
         /// Turned on, with a URL Tingra can stream to.
@@ -95,8 +95,8 @@ struct SidebarRow: Identifiable, Equatable {
         /// thing to change; a missing URL shows once it is back on.
         case off
 
-        /// Turned on, but its URL is empty or not an rtmp://, rtmps://, or
-        /// srt:// address, so Start Streaming skips it.
+        /// Turned on, but its URL is empty, incomplete, or on a scheme no
+        /// loaded output serves, so Start Streaming skips it.
         case needsURL
     }
 
@@ -111,8 +111,8 @@ struct SidebarRow: Identifiable, Equatable {
     ///     no, which is every section but the presets).
     ///   - destinationReadiness: A destination row's readiness (default nil,
     ///     which is every section but the destinations).
-    ///   - isOnMixer: Whether an audio row's input has a strip on the mixer
-    ///     (default no, which is every section but the audio inputs).
+    ///   - isOnMixer: Whether the row's input has a strip on the mixer
+    ///     (default no, which is every row whose input has no sound).
     init(
         id: String,
         name: String,
@@ -175,19 +175,31 @@ struct SidebarRow: Identifiable, Equatable {
     ///   - kind: The device kind this section lists.
     ///   - onProgram: The inputs contributing to program.
     ///   - onPreview: The inputs contributing to the staged shot.
+    ///   - onMixer: The inputs with a channel strip, whose rows carry the
+    ///     on-the-mixer mark (default none): a network feed or a video file
+    ///     has sound beside its picture, and its row says when that sound is
+    ///     on the mixer, as an audio row does.
     /// - Returns: One row per matching input, in the given order.
     static func rows(
         from choices: [EngineModel.InputChoice],
         ofKind kind: InputKind,
         onProgram: Set<InputID>,
-        onPreview: Set<InputID>
+        onPreview: Set<InputID>,
+        onMixer: Set<InputID> = []
     ) -> [SidebarRow] {
         MultiviewTile.tiles(
             inputs: choices.filter { $0.kind == kind },
             onProgram: onProgram,
             onPreview: onPreview
         )
-        .map { SidebarRow(id: $0.id.rawValue, name: $0.name, tally: $0.tally) }
+        .map {
+            SidebarRow(
+                id: $0.id.rawValue,
+                name: $0.name,
+                tally: $0.tally,
+                isOnMixer: onMixer.contains($0.id)
+            )
+        }
     }
 
     /// The rows for one **kind** of discovered input, without a tally — the
@@ -291,17 +303,19 @@ struct SidebarRow: Identifiable, Equatable {
     ///
     /// Each row does carry its ``DestinationReadiness`` — whether Start
     /// Streaming will stream to it — read from the same `isEnabled` and `url`
-    /// that ``DestinationEdit/isStreamable`` combines, so the sidebar and the
-    /// button cannot disagree about which destinations count.
+    /// that ``DestinationEdit/isStreamable(servedSchemes:)`` combines, so the
+    /// sidebar and the button cannot disagree about which destinations count.
     ///
-    /// - Parameter destinations: The project's destinations, in panel order.
+    /// - Parameters:
+    ///   - destinations: The project's destinations, in panel order.
+    ///   - servedSchemes: The lowercase schemes the output registry serves.
     /// - Returns: One row per destination, in the given order.
-    static func rows(destinations: [DestinationEdit]) -> [SidebarRow] {
+    static func rows(destinations: [DestinationEdit], servedSchemes: Set<String>) -> [SidebarRow] {
         destinations.map { destination in
             let readiness: DestinationReadiness =
                 if !destination.isEnabled {
                     .off
-                } else if destination.url == nil {
+                } else if !destination.hasServedScheme(servedSchemes) {
                     .needsURL
                 } else {
                     .ready

@@ -99,24 +99,50 @@ struct DestinationEdit: Identifiable, Equatable {
         DestinationID(rawValue: id.rawValue)
     }
 
-    /// The URL this destination streams to, or nil while the typed text is
-    /// not one Tingra can stream to.
+    /// The URL this destination names, or nil while the typed text is not a
+    /// complete destination URL.
     ///
-    /// Requires a supported scheme rather than merely parsing, because
-    /// `URL(string:)` accepts almost any fragment: `rtm` parses fine and
-    /// would otherwise be saved and offered as a destination.
+    /// Requires a scheme and something to stream to rather than merely
+    /// parsing, because `URL(string:)` accepts almost any fragment: `rtm`
+    /// parses fine and would otherwise be saved. A URL with an authority
+    /// (`rtmp://host/app`) needs its host; one without (`feed:Tingra%20Program`,
+    /// whose name is everything after the scheme, PLUGINS.md, Decision 62)
+    /// needs a non-empty remainder. Whether an output serves the scheme is
+    /// asked separately (``isStreamable(servedSchemes:)``), because the
+    /// served schemes are the output registry's and plug-ins add to them.
     var url: URL? {
         let trimmed = urlText.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let url = URL(string: trimmed) else { return nil }
-        guard let scheme = url.scheme?.lowercased(), Self.supportedSchemes.contains(scheme) else { return nil }
-        guard url.host?.isEmpty == false else { return nil }
+        guard !trimmed.isEmpty, let url = URL(string: trimmed), url.scheme?.isEmpty == false else { return nil }
+        let hasAuthority = url.absoluteString.dropFirst((url.scheme?.count ?? 0) + 1).hasPrefix("//")
+        if hasAuthority {
+            guard url.host?.isEmpty == false else { return nil }
+        } else {
+            // A name after the scheme, never a path: `rtmp:/host/app` is a
+            // mistyped `rtmp://host/app`, not a destination.
+            let remainder = url.absoluteString.dropFirst((url.scheme?.count ?? 0) + 1)
+            guard !remainder.isEmpty, !remainder.hasPrefix("/") else { return nil }
+        }
         return url
     }
 
+    /// Whether a registered output serves this destination's URL scheme.
+    ///
+    /// - Parameter servedSchemes: The lowercase schemes the output registry
+    ///   serves (``EngineModel/servedSchemes``).
+    /// - Returns: Whether the URL is complete and its scheme is served.
+    func hasServedScheme(_ servedSchemes: Set<String>) -> Bool {
+        guard let scheme = url?.scheme?.lowercased() else { return false }
+        return servedSchemes.contains(scheme)
+    }
+
     /// Whether this destination contributes a leg to the next stream: enabled
-    /// and pointing somewhere streamable.
-    var isStreamable: Bool {
-        isEnabled && url != nil
+    /// and pointing somewhere a registered output streams to.
+    ///
+    /// - Parameter servedSchemes: The lowercase schemes the output registry
+    ///   serves (``EngineModel/servedSchemes``).
+    /// - Returns: Whether Start Streaming streams here.
+    func isStreamable(servedSchemes: Set<String>) -> Bool {
+        isEnabled && hasServedScheme(servedSchemes)
     }
 
     /// The destinations a stream starts a leg for: the streamable ones,
@@ -125,11 +151,14 @@ struct DestinationEdit: Identifiable, Equatable {
     ///
     /// - Parameters:
     ///   - destinations: The project's destinations, in order.
+    ///   - servedSchemes: The lowercase schemes the output registry serves.
     ///   - only: The destinations to keep, or `nil` for every streamable one.
-    static func streamable(in destinations: [DestinationEdit], only: Set<ProjectDestinationID>? = nil)
-        -> [DestinationEdit]
-    {
-        destinations.filter { $0.isStreamable && (only?.contains($0.id) ?? true) }
+    static func streamable(
+        in destinations: [DestinationEdit],
+        servedSchemes: Set<String>,
+        only: Set<ProjectDestinationID>? = nil
+    ) -> [DestinationEdit] {
+        destinations.filter { $0.isStreamable(servedSchemes: servedSchemes) && (only?.contains($0.id) ?? true) }
     }
 
     /// The operator's record of this destination, or nil when the typed URL
@@ -160,10 +189,6 @@ struct DestinationEdit: Identifiable, Equatable {
             comment: "Placeholder label for a destination with no name or URL yet"
         )
     }
-
-    /// The destination URL schemes Tingra streams to — the same set the CLI
-    /// validates `--url` against (CLI.md, "Destination").
-    static let supportedSchemes: Set<String> = ["rtmp", "rtmps", "srt"]
 
     /// The panel's rows: every destination the operator has saved, in store
     /// order, each carrying this project's enabled flag for it.

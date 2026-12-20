@@ -196,8 +196,8 @@ extension EngineModel {
     @discardableResult
     func addStrip(for id: InputID) -> Bool {
         guard !isOnMixer(id), let input = audioInputs.first(where: { $0.id == id }) else { return false }
-        // An audio file produces no video, so it is in no shot and its strip
-        // must not follow one (``MixerStrip/defaultFollowsProgram(for:hasPicture:)``).
+        // An audio file or a sound-only feed produces no video, so it is in
+        // no shot and its strip must not follow one (``MixerStrip/defaultFollowsProgram(for:hasPicture:)``).
         let hasPicture = videoInputs.contains { $0.id == id }
         mixerStrips.append(MixerStrip.added(input, hasPicture: hasPicture))
         scheduleAutosave()

@@ -323,7 +323,7 @@ struct StatusBarView: View {
                     comment: "Status bar tooltip on the Live reading: the date and time the stream went on air"))
         }
         if let stats {
-            lines.append("\(stats.bitrateKbps) kbps · \(stats.fps) fps")
+            lines.append(stats.figures)
         }
         return lines.joined(separator: "\n")
     }

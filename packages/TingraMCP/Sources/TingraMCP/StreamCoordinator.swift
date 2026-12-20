@@ -718,9 +718,7 @@ public actor StreamCoordinator {
             guard let provider = await outputs.provider(forScheme: scheme) else {
                 throw ToolError(
                     identifier: .invalidArgument,
-                    message:
-                        "No registered output serves '\(scheme)://' destinations. Stream to an rtmp://, "
-                        + "rtmps://, or srt:// destination."
+                    message: await outputs.unservedSchemeMessage(for: scheme)
                 )
             }
             legs.append(

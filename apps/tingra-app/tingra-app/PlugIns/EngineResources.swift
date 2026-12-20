@@ -225,8 +225,15 @@ enum EngineResources {
     static func sessionValue(of model: EngineModel) -> JSONValue {
         var stream = streamState(model.streamStatus)
         if let stats = model.streamStats {
-            stream["bitrateKbps"] = .int(stats.bitrateKbps)
+            // An output that counts no bytes reports no bitrate rather than
+            // a zero a script would read as a stall.
+            if stats.countsBytes {
+                stream["bitrateKbps"] = .int(stats.bitrateKbps)
+            }
             stream["fps"] = .int(stats.fps)
+            if let receivers = stats.receivers {
+                stream["receivers"] = .int(receivers)
+            }
         }
         stream["destinations"] = .array(
             model.destinations.map { destination in
@@ -247,8 +254,15 @@ enum EngineResources {
                 case nil: break
                 }
                 if let stats = model.destinationStats[destination.id] {
-                    leg["bitrateKbps"] = .int(stats.bitrateKbps)
+                    // An output that counts no bytes reports no bitrate rather than
+                    // a zero a script would read as a stall.
+                    if stats.countsBytes {
+                        leg["bitrateKbps"] = .int(stats.bitrateKbps)
+                    }
                     leg["fps"] = .int(stats.fps)
+                    if let receivers = stats.receivers {
+                        leg["receivers"] = .int(receivers)
+                    }
                 }
                 return .object(leg)
             })

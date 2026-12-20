@@ -107,7 +107,7 @@ struct StreamingSettingsView: View {
                     .foregroundStyle(.red)
                     .fontWeight(.semibold)
                 if let stats = model.streamStats {
-                    Text(verbatim: "\(stats.bitrateKbps) kbps · \(stats.fps) fps")
+                    Text(verbatim: stats.figures)
                         .foregroundStyle(.secondary)
                         .font(.callout)
                         .monospacedDigit()

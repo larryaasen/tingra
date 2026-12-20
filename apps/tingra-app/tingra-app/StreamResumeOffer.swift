@@ -62,11 +62,15 @@ enum StreamResumeOffer: Equatable {
     ///
     /// - Parameters:
     ///   - destinations: The project's destinations, in order.
+    ///   - servedSchemes: The lowercase schemes the output registry serves.
     ///   - states: Each destination's state as the session has reported it.
     static func liveDestinationIDs(
-        of destinations: [DestinationEdit], states: [ProjectDestinationID: EngineModel.DestinationState]
+        of destinations: [DestinationEdit],
+        servedSchemes: Set<String>,
+        states: [ProjectDestinationID: EngineModel.DestinationState]
     ) -> [String] {
-        DestinationEdit.streamable(in: destinations).filter { states[$0.id] != .rejected }.map(\.id.rawValue)
+        DestinationEdit.streamable(in: destinations, servedSchemes: servedSchemes)
+            .filter { states[$0.id] != .rejected }.map(\.id.rawValue)
     }
 
     /// Decides the offer from what the launch found.
@@ -80,15 +84,19 @@ enum StreamResumeOffer: Equatable {
     ///     (``LiveStreamRecord``).
     ///   - projectURL: The project document this launch opened.
     ///   - destinations: The open project's destinations, merged.
+    ///   - servedSchemes: The lowercase schemes the output registry serves.
     static func decide(
-        record: LiveStreamRecord.Contents?, projectURL: URL, destinations: [DestinationEdit]
+        record: LiveStreamRecord.Contents?, projectURL: URL, destinations: [DestinationEdit],
+        servedSchemes: Set<String>
     ) -> StreamResumeOffer {
         guard let record else { return .none }
         guard record.project.standardizedFileURL == projectURL.standardizedFileURL else {
             return .skip(.projectChanged)
         }
         let recorded = Set(record.destinations)
-        let streamable = destinations.filter { $0.isStreamable && recorded.contains($0.id.rawValue) }
+        let streamable = destinations.filter {
+            $0.isStreamable(servedSchemes: servedSchemes) && recorded.contains($0.id.rawValue)
+        }
         guard !streamable.isEmpty else { return .skip(.noDestinations) }
         return .ask(destinations: streamable, wentLive: record.wentLive)
     }

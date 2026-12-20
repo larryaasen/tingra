@@ -64,8 +64,9 @@ public struct AudioChannel: Sendable, Equatable, Codable {
     /// follows video"; ARCHITECTURE.md, "Audio follows video") — or nil
     /// when never authored. An **optional key within v1** (the pre-release
     /// rule, no version bump): absent resolves by the discovered input's
-    /// kind — on for media, off for anything else — which is the app's
-    /// policy, not this type's, so every pre-AFV document decodes unchanged.
+    /// kind — on for media and network feeds, off for anything else — which
+    /// is the app's policy, not this type's, so every pre-AFV document
+    /// decodes unchanged.
     public let followsProgram: Bool?
 
     /// Creates an authored channel.

@@ -8,6 +8,7 @@
 //
 
 @preconcurrency import AVFoundation
+import CTingraPlayerStart
 import CoreAudio
 import CoreMedia
 import TingraPlugInKit
@@ -164,7 +165,16 @@ public actor AVAudioEngineMonitor: AudioMonitor {
             engine.detach(player)
             throw AudioMonitorError.couldNotStart(uid: device.uid, reason: error.localizedDescription)
         }
-        player.play()
+        do {
+            // Never `player.play()`: it raises an exception Swift cannot catch
+            // when the device runs no I/O cycle, as one that has just
+            // reconnected may not, even though the engine reports it started.
+            try CTingraPlayerStart.startPlayer(player)
+        } catch {
+            engine.stop()
+            engine.detach(player)
+            throw AudioMonitorError.couldNotStart(uid: device.uid, reason: error.localizedDescription)
+        }
 
         running = Running(engine: engine, player: player, format: playFormat)
         currentDevice = device
