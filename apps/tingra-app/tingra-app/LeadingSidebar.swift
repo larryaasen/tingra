@@ -403,11 +403,11 @@ struct LeadingSidebar: View {
                 presetRenameText = preset.name
                 presetBeingRenamed = preset
             }
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarPreset.row",
                 domain: .composition,
-                params: ["preset": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row, idKey: "preset")
             )
             // Exact: `PresetID` is a raw-string wrapper, so the row's id is
             // the preset's own identifier and nothing is inferred.
@@ -464,12 +464,12 @@ struct LeadingSidebar: View {
                 // reported by the menu); the alert's own button removes.
                 onRemove: { shot in shotPendingDeletion = shot }
             )
-        ) { row in
+        ) { row, activation in
             let click = ShotClick(on: .sidebar, mode: model.switchingMode)
             model.eventBus.tap(
                 click.tapName,
                 domain: .composition,
-                params: ["shot": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row, idKey: "shot")
             )
             // Exact: `ShotID` is a raw-string wrapper, so the row's id is the
             // shot's own identifier and nothing is inferred.
@@ -500,11 +500,11 @@ struct LeadingSidebar: View {
                 comment: "Device rail placeholder when no camera is discovered"
             ),
             menu: .input
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarCamera.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -539,11 +539,11 @@ struct LeadingSidebar: View {
                 comment: "Sidebar placeholder when no display is discovered"
             ),
             menu: .input
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarDisplay.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -589,11 +589,11 @@ struct LeadingSidebar: View {
                 comment: "Sidebar placeholder when no plug-in has found a network feed"
             ),
             menu: .input
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarNetwork.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -643,11 +643,11 @@ struct LeadingSidebar: View {
                 comment: "Sidebar placeholder when the project holds no window inputs"
             ),
             menu: .window
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarWindow.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -765,11 +765,11 @@ struct LeadingSidebar: View {
                 comment: "Sidebar placeholder when no video generator is registered"
             ),
             menu: .input
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarGenerator.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -799,11 +799,11 @@ struct LeadingSidebar: View {
             ),
             menu: .input,
             symbolForRow: { row in model.kindSymbol(forInput: InputID(rawValue: row.id)) }
-        ) { row in
+        ) { row, activation in
             model.eventBus.tap(
                 "sidebarMedia.row",
                 domain: .composition,
-                params: ["id": .string(row.id), "name": .string(row.name)]
+                params: activation.tapParams(for: row)
             )
             Task { await model.stagePreview(showing: InputID(rawValue: row.id)) }
         }
@@ -832,7 +832,8 @@ struct LeadingSidebar: View {
     ///   - symbolForRow: A per-row symbol overriding `symbol`, for a section
     ///     whose rows are not all one kind of thing (the media files), or nil
     ///     (the default) to label every row with `symbol`.
-    ///   - action: What a click on a row performs, including its `tap`.
+    ///   - action: What activating a row performs, including its `tap`, given
+    ///     how the row was activated.
     /// - Returns: The section.
     private func stagingSection(
         _ id: SidebarSection,
@@ -843,7 +844,7 @@ struct LeadingSidebar: View {
         help: Text = Text("Stage on preview", comment: "Tooltip on an input tile that stages it on preview"),
         menu: RowMenu? = nil,
         symbolForRow: ((SidebarRow) -> String)? = nil,
-        action: @escaping (SidebarRow) -> Void
+        action: @escaping (SidebarRow, RowActivation) -> Void
     ) -> some View {
         Section(isExpanded: expansion(of: id)) {
             if rows.isEmpty {
@@ -907,14 +908,15 @@ struct LeadingSidebar: View {
     ///   - symbol: The SF Symbol for the row's section.
     ///   - help: The row's tooltip, naming what a click does.
     ///   - menu: The section's context menu, or nil for none.
-    ///   - action: What a click performs.
+    ///   - action: What activating the row performs, given how it was
+    ///     activated.
     /// - Returns: The row.
     @ViewBuilder private func stagingRow(
         _ row: SidebarRow,
         symbol: String,
         help: Text,
         menu: RowMenu?,
-        action: @escaping (SidebarRow) -> Void
+        action: @escaping (SidebarRow, RowActivation) -> Void
     ) -> some View {
         // Not a `Button`: a button tracks the mouse from its press to its
         // release, so a press that moves never becomes a drag, and an input
@@ -927,18 +929,18 @@ struct LeadingSidebar: View {
             // The whole row is the target, not just the glyph and the text.
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
-            .onTapGesture { action(row) }
+            .onTapGesture { action(row, .click) }
             // Still a button to the keyboard: with keyboard navigation on,
             // Tab reaches the row and Space performs the click.
             .focusable(interactions: .activate)
             .onKeyPress(.space) {
-                action(row)
+                action(row, .space)
                 return .handled
             }
             // Still a button to VoiceOver, whose press performs the click.
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action(row) }
+            .accessibilityAction { action(row, .accessibility) }
             .help(help)
 
         switch menu {

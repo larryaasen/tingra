@@ -685,6 +685,7 @@ surface is:
 - `EngineModel` — the observable model that boots and drives the engine.
 - `LeadingSidebar` — the main window's leading sidebar and its eleven sections.
 - `SidebarRow` — the pure row derivation behind the leading sidebar.
+- `RowActivation` — how a sidebar row was activated, for its `tap`.
 - `SidebarSection` — the closed list of the sidebar's eleven sections.
 - `SidebarPreferences` — which sidebar sections are open, per Mac.
 - `WindowLayoutPreferences` — whether the inspector is shown, and the panel layout, per Mac.

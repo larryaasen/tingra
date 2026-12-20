@@ -61,6 +61,7 @@
 - repo: Added the rule for where NDI may be named: never in Tingra.app, elsewhere only as an example.
 - engine: The shot renderer now writes program frames in the color space their BT.709 tags name.
 - engine: Fixed a movie playback test that waited forever when a slow runner dropped a frame.
+- app: A sidebar row's tap event now says if it came from a click, Space, or an assistive technology.
 
 # 0.2.1 11/25/2026
 
