@@ -72,4 +72,26 @@ struct EditedShotTests {
         #expect(a == b)
         #expect(a != c)
     }
+
+    // MARK: Handles
+
+    @Test("the handles ride preview while the shot is staged there, and program when nothing is staged")
+    func handlesWithPreviewShown() {
+        let staged = EditedShot.following(shots: shots, previewShotID: wide.id, activeShotID: close.id)
+        let both = EditedShot.following(shots: shots, previewShotID: wide.id, activeShotID: wide.id)
+        let onAir = EditedShot.following(shots: shots, previewShotID: nil, activeShotID: close.id)
+
+        #expect(staged?.handlesMonitor(previewShotID: wide.id, isPreviewMonitorShown: true) == .preview)
+        #expect(both?.handlesMonitor(previewShotID: wide.id, isPreviewMonitorShown: true) == .preview)
+        #expect(onAir?.handlesMonitor(previewShotID: nil, isPreviewMonitorShown: true) == .program)
+    }
+
+    @Test("with the preview monitor hidden, handles ride program only for the shot program shows")
+    func handlesWithPreviewHidden() {
+        let staged = EditedShot.following(shots: shots, previewShotID: wide.id, activeShotID: close.id)
+        let both = EditedShot.following(shots: shots, previewShotID: wide.id, activeShotID: wide.id)
+
+        #expect(staged?.handlesMonitor(previewShotID: wide.id, isPreviewMonitorShown: false) == nil)
+        #expect(both?.handlesMonitor(previewShotID: wide.id, isPreviewMonitorShown: false) == .program)
+    }
 }

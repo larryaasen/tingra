@@ -38,6 +38,17 @@ struct ShotBankTile: Identifiable, Equatable {
     /// transient tile is drawn with a dashed border and a Keep button.
     let isTransient: Bool
 
+    /// The tile's caption: the key that stages the shot, then its name, as in
+    /// "⌘1 Default", and the bare name past the ninth position. The key comes
+    /// first so a long name's ellipsis never cuts it off.
+    ///
+    /// - Parameter index: The shot's zero-based position in the switcher order.
+    /// - Returns: The caption.
+    func caption(at index: Int) -> String {
+        guard let symbol = ProductionShortcut.stageShotSymbol(forIndex: index) else { return name }
+        return "\(symbol) \(name)"
+    }
+
     /// Builds the bank's tiles, one per shot in switcher order.
     ///
     /// **Red wins over green**: a shot both on program and staged reads

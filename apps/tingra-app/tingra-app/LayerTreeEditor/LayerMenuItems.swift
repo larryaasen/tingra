@@ -101,7 +101,7 @@ struct LayerPasteboardMenuItems: View {
         } label: {
             Text("Copy Layer", comment: "Layer context menu item copying the layer to the pasteboard")
         }
-        .keyboardShortcut("c", modifiers: .command)
+        .keyboardShortcut(MenuShortcut.copyLayer.shortcut)
         .disabled(index == nil)
 
         Button {
@@ -111,7 +111,7 @@ struct LayerPasteboardMenuItems: View {
                 "Paste Layer",
                 comment: "Layer context menu item and undo action name: the copied layer is pasted into the shot")
         }
-        .keyboardShortcut("v", modifiers: .command)
+        .keyboardShortcut(MenuShortcut.pasteLayer.shortcut)
         .disabled(!model.canPasteLayer())
     }
 }

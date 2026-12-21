@@ -21,6 +21,8 @@ import TingraMonitorPlugIns
 /// In the View menu because it changes only how the monitors look to the
 /// operator, never the program; the Program menu keeps what turns a monitor
 /// overlay on. A width the project holds that is not listed checks nothing.
+/// Each item's shortcut is ⌥⌘ and its width in points, Hairline ⌥⌘0
+/// (``ViewMenuShortcut``).
 struct TallyBorderCommands: Commands {
     /// The engine model the items read and change the width through, and
     /// report their `tap` to.
@@ -42,6 +44,7 @@ struct TallyBorderCommands: Commands {
                             "View menu: the thinnest tally border, one pixel on any display, in the Tally Border Width submenu"
                     )
                 }
+                .keyboardShortcut(ViewMenuShortcut.tallyBorderHairline)
 
                 Divider()
 
@@ -51,6 +54,7 @@ struct TallyBorderCommands: Commands {
                             "\(Int(width)) pt",
                             comment: "View menu: a tally border width in points, in the Tally Border Width submenu")
                     }
+                    .keyboardShortcut(ViewMenuShortcut.tallyBorderWidth(width))
                 }
             } label: {
                 Text(

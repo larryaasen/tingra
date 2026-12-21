@@ -40,6 +40,29 @@ struct PanelLayoutTests {
         #expect(decoded == layout)
     }
 
+    @Test("a hidden preview monitor survives a round trip, a repair, and a rearrangement, and Standard shows it")
+    func previewMonitorHidden() throws {
+        var layout = PanelLayout.standard
+        #expect(!layout.isPreviewMonitorHidden)
+        layout.isPreviewMonitorHidden = true
+        layout.arrange(as: .sideBySide)
+
+        let decoded = try JSONDecoder().decode(PanelLayout.self, from: try JSONEncoder().encode(layout))
+
+        #expect(decoded == layout)
+        #expect(decoded.repaired().isPreviewMonitorHidden)
+        #expect(decoded != PanelLayout(.sideBySide))
+    }
+
+    @Test("the preview monitor's key is optional, read as shown and written only while it is hidden")
+    func previewMonitorKeyIsOptional() throws {
+        let object = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(PanelLayout.standard))
+
+        #expect((object as? [String: Any])?["previewMonitorHidden"] == nil)
+        #expect(try !Self.decode(#"{"rows":[],"hidden":[]}"#).isPreviewMonitorHidden)
+        #expect(try Self.decode(#"{"rows":[],"hidden":[],"previewMonitorHidden":true}"#).isPreviewMonitorHidden)
+    }
+
     @Test("the hidden set is written in the panels' declared order")
     func hiddenEncodedInOrder() throws {
         let layout = PanelLayout(rows: BuiltInPanelLayout.standard.rows, hidden: [.mixer, .shots, .layers])

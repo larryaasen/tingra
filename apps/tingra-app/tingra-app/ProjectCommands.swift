@@ -54,7 +54,7 @@ struct ProjectCommands: Commands {
             } label: {
                 Text("New Project…", comment: "File menu item making a new project at a chosen location")
             }
-            .keyboardShortcut("n", modifiers: .command)
+            .keyboardShortcut(MenuShortcut.newProject.shortcut)
             .disabled(!model.canReplaceProject)
 
             Button {
@@ -66,7 +66,7 @@ struct ProjectCommands: Commands {
             } label: {
                 Text("Open…", comment: "File menu item opening a project file")
             }
-            .keyboardShortcut("o", modifiers: .command)
+            .keyboardShortcut(MenuShortcut.openProject.shortcut)
             .disabled(!model.canReplaceProject)
 
             Menu {
@@ -112,7 +112,7 @@ struct ProjectCommands: Commands {
             } label: {
                 Text("Save As…", comment: "File menu item writing the open project to a new file and continuing there")
             }
-            .keyboardShortcut("s", modifiers: [.command, .shift])
+            .keyboardShortcut(MenuShortcut.saveProjectAs.shortcut)
 
             Button {
                 model.eventBus.tap("projectReveal.menuItem", domain: .composition)

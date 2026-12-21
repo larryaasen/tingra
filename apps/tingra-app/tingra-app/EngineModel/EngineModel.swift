@@ -1210,6 +1210,13 @@ final class EngineModel {
     /// Whether ``start(launch:)`` has run, so it boots the engine once.
     @ObservationIgnored var started = false
 
+    /// Whether the engine is still booting: true from launch until
+    /// ``start(launch:)`` has loaded the project and the program and the mix
+    /// are running. While it is, the window shows the project opening
+    /// (``LaunchProgressView``) rather than empty lists that look like a
+    /// finished, empty show.
+    private(set) var isStarting = true
+
     /// Why this launch is in safe mode, which loads no plug-in bundles, or
     /// `nil` for a normal launch (PLUGINS.md, Decision 31). Set once, as the
     /// engine boots.
@@ -1319,6 +1326,10 @@ final class EngineModel {
         guard !started else { return }
         started = true
         safeModeTrigger = launch.trigger
+        // The window names the project it is opening from its first frames,
+        // not the default document's name until ``loadProject()`` runs.
+        projectURL = Self.expectedProjectURL(
+            last: sessionPreferences.lastProjectURL, defaultURL: defaultStore.fileURL)
 
         // The log sinks, attached before the first event so none is missed
         // (EVENTS.md, "Sinks"): the log file always, then stdout or OSLog,
@@ -1515,6 +1526,8 @@ final class EngineModel {
 
         await reconfigure()
         await reconfigureAudio()
+        // The show is up: the project is loaded and program is running.
+        isStarting = false
 
         // A document double-clicked while the engine was booting: the show
         // is up now, so it can be replaced like any File ▸ Open.

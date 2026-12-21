@@ -249,8 +249,9 @@ struct MixerView: View {
     /// DONE.md, "Does the recorded mix need a master fader?").
     private var masterStrip: some View {
         VStack(spacing: 8) {
-            groupHeading(symbol: "waveform", Text("Master", comment: "Label of the mixer's master strip"))
-                .lineLimit(2, reservesSpace: true)
+            StripRowSpacer.nameRow {
+                groupHeading(symbol: "waveform", Text("Master", comment: "Label of the mixer's master strip"))
+            }
 
             StripRowSpacer.buttons
             StripRowSpacer.pan
@@ -398,10 +399,8 @@ struct MixerView: View {
 
     /// A heading naming a strip's group: a secondary symbol beside the name.
     ///
-    /// Aligned on the **first text baseline**, not centered: the master's
-    /// heading reserves two lines like a strip's name, so the strips' rows
-    /// below line up, and a centered symbol would sit between those lines
-    /// rather than beside the name on the first.
+    /// Aligned on the **first text baseline**, not centered, so the symbol
+    /// sits beside the name's first line if the name wraps.
     private func groupHeading(symbol: String, _ title: Text) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Image(systemName: symbol)
@@ -502,28 +501,33 @@ struct MixerView: View {
     ///
     /// The name wraps to **two lines** (Larry, 2026-09-13) — a device name
     /// like "MacBook Pro Microphone" is three words, and one line at 92
-    /// points showed the first and an ellipsis — and it reserves those two
-    /// lines whether it needs them or not, so every strip's Effects button,
-    /// pan, and fader sit at the same height across the row. A name longer
-    /// still truncates at the end, with the full name as the help tag.
+    /// points showed the first and an ellipsis — and it holds those two
+    /// lines whether it needs them or not (``StripRowSpacer/nameRow(_:)``),
+    /// so every strip's Effects button, pan, and fader sit at the same height
+    /// across the row. A name longer still truncates at the end, with the
+    /// full name as the help tag.
     private func stripColumn(_ strip: MixerStrip) -> some View {
         let isConnected = isConnected(strip)
         return VStack(spacing: 8) {
-            Text(strip.name)
-                .fontWeight(.semibold)
-                .multilineTextAlignment(.center)
-                .lineLimit(2, reservesSpace: true)
-                .truncationMode(.tail)
-                .foregroundStyle(strip.isMuted || !isConnected ? .secondary : .primary)
-                .help(Text(strip.name))
+            StripRowSpacer.nameRow {
+                Text(strip.name)
+                    .fontWeight(.semibold)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .truncationMode(.tail)
+                    .foregroundStyle(strip.isMuted || !isConnected ? .secondary : .primary)
+                    .help(Text(strip.name))
+            }
 
             // Where Effects and Input Settings sit, or — while the device is
             // absent and they would do nothing — the Not connected caption,
             // drawn over the buttons' own space so the rows below stay level
             // with every other strip's.
-            HStack(spacing: 4) {
-                effectsButton(for: strip)
-                settingsButton(for: strip)
+            StripRowSpacer.buttonRow {
+                HStack(spacing: 4) {
+                    effectsButton(for: strip)
+                    settingsButton(for: strip)
+                }
             }
             .opacity(isConnected ? 1 : 0)
             .disabled(!isConnected)
@@ -713,7 +717,7 @@ struct MixerView: View {
             HStack(spacing: 2) {
                 Image(
                     systemName: strip.effects.isEmpty
-                        ? "slider.horizontal.3" : "slider.horizontal.below.square.filled.and.square")
+                        ? StripRowSpacer.effectsSymbol : StripRowSpacer.activeEffectsSymbol)
                 if !strip.effects.isEmpty {
                     Text(strip.effects.count.formatted())
                         .monospacedDigit()
@@ -752,7 +756,7 @@ struct MixerView: View {
                 )
                 settingsStripID = strip.id
             } label: {
-                Image(systemName: "gearshape")
+                Image(systemName: StripRowSpacer.inputSettingsSymbol)
             }
             .help(
                 Text(

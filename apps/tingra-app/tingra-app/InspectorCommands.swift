@@ -41,7 +41,7 @@ struct InspectorCommands: Commands {
                     Image(systemName: InspectorButton.symbol)
                 }
             }
-            .keyboardShortcut("i", modifiers: [.command, .option])
+            .keyboardShortcut(MenuShortcut.inspector.shortcut)
         }
     }
 }

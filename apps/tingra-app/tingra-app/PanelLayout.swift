@@ -425,10 +425,16 @@ struct PanelLayout: Codable, Equatable, Sendable {
     /// hidden.
     var hidden: Set<MainWindowPanel>
 
+    /// Whether the operator hid the preview monitor, leaving the Monitors
+    /// panel's width to program. Preview itself keeps running: shots are
+    /// staged and edited on it as before.
+    var isPreviewMonitorHidden: Bool
+
     /// The keys a stored layout is written under.
     private enum CodingKeys: String, CodingKey {
         case rows
         case hidden
+        case isPreviewMonitorHidden = "previewMonitorHidden"
     }
 
     /// The Standard layout with nothing hidden: what a fresh install shows.
@@ -439,9 +445,12 @@ struct PanelLayout: Codable, Equatable, Sendable {
     /// - Parameters:
     ///   - rows: The rows, top to bottom.
     ///   - hidden: The panels the operator hid.
-    init(rows: [PanelRow], hidden: Set<MainWindowPanel> = []) {
+    ///   - isPreviewMonitorHidden: Whether the operator hid the preview
+    ///     monitor.
+    init(rows: [PanelRow], hidden: Set<MainWindowPanel> = [], isPreviewMonitorHidden: Bool = false) {
         self.rows = rows
         self.hidden = hidden
+        self.isPreviewMonitorHidden = isPreviewMonitorHidden
     }
 
     /// Creates a built-in layout with nothing hidden.
@@ -453,7 +462,8 @@ struct PanelLayout: Codable, Equatable, Sendable {
 
     /// Decodes a stored layout, dropping any hidden panel name this build does
     /// not know. The rows drop theirs (``PanelRow/init(from:)``); call
-    /// ``repaired()`` on the result before showing it.
+    /// ``repaired()`` on the result before showing it. A layout stored
+    /// without the preview monitor's key shows it.
     ///
     /// - Parameter decoder: The decoder to read from.
     /// - Throws: `DecodingError` when a key is missing or has the wrong type.
@@ -462,10 +472,12 @@ struct PanelLayout: Codable, Equatable, Sendable {
         rows = try container.decode([PanelRow].self, forKey: .rows)
         let names = try container.decode([String].self, forKey: .hidden)
         hidden = Set(names.compactMap(MainWindowPanel.init(rawValue:)))
+        isPreviewMonitorHidden = try container.decodeIfPresent(Bool.self, forKey: .isPreviewMonitorHidden) ?? false
     }
 
     /// Encodes the layout, writing the hidden set in the panels' declared
-    /// order so the stored value is the same for the same layout.
+    /// order so the stored value is the same for the same layout, and the
+    /// preview monitor's key only while it is hidden.
     ///
     /// - Parameter encoder: The encoder to write to.
     /// - Throws: `EncodingError` when the encoder refuses a value.
@@ -474,6 +486,9 @@ struct PanelLayout: Codable, Equatable, Sendable {
         try container.encode(rows, forKey: .rows)
         let ordered = MainWindowPanel.allCases.filter(hidden.contains)
         try container.encode(ordered.map(\.rawValue), forKey: .hidden)
+        if isPreviewMonitorHidden {
+            try container.encode(true, forKey: .isPreviewMonitorHidden)
+        }
     }
 
     /// The rows the window draws: hidden panels left out, and a stack or a
@@ -523,8 +538,8 @@ struct PanelLayout: Codable, Equatable, Sendable {
         rows.map(\.stacks) == builtIn.rows.map(\.stacks)
     }
 
-    /// Rearranges the panels as a built-in layout, keeping hidden panels
-    /// hidden.
+    /// Rearranges the panels as a built-in layout, keeping hidden panels and
+    /// a hidden preview monitor hidden.
     ///
     /// - Parameter builtIn: The built-in layout.
     mutating func arrange(as builtIn: BuiltInPanelLayout) {
@@ -561,7 +576,8 @@ struct PanelLayout: Codable, Equatable, Sendable {
         for panel in MainWindowPanel.allCases where !seen.contains(panel) {
             repairedRows.append(PanelRow([panel]))
         }
-        return PanelLayout(rows: repairedRows, hidden: hidden.filter(\.isHideable))
+        return PanelLayout(
+            rows: repairedRows, hidden: hidden.filter(\.isHideable), isPreviewMonitorHidden: isPreviewMonitorHidden)
     }
 
     /// The index of the row holding the panel.

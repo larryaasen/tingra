@@ -28,6 +28,18 @@ struct ShotBankTileTests {
         Shot(id: ShotID(rawValue: id), name: name, layers: layers, origin: origin)
     }
 
+    // MARK: Caption
+
+    @Test("the first nine captions start with the key that stages the shot, and later ones are the bare name")
+    func captionStartsWithTheShortcut() throws {
+        let tile = try #require(
+            ShotBankTile.tiles(shots: [Self.shot("a", "Wide")], onProgram: nil, onPreview: nil).first)
+
+        #expect(tile.caption(at: 0) == "⌘1 Wide")
+        #expect(tile.caption(at: 8) == "⌘9 Wide")
+        #expect(tile.caption(at: 9) == "Wide")
+    }
+
     // MARK: Tally
 
     @Test("a shot on program reads on air, the staged shot reads staged, and the rest are idle")

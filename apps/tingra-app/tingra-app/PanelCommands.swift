@@ -12,15 +12,15 @@ import TingraEventBus
 
 /// The View-menu items that arrange the main window's **panels**: Arrange
 /// Panels, which enters Arrange mode, the Panel Layout submenu (the built-in
-/// layouts and Reset to Standard), and one Show or Hide item for every panel
-/// but Monitors. They change only what the operator
+/// layouts and Reset to Standard), one Show or Hide item for the preview
+/// monitor, and one for every panel but Monitors. They change only what the operator
 /// sees, never the program, so they live in the View menu beside Hide Status
 /// Bar rather than in Settings (ARCHITECTURE.md, "Main window panels").
 ///
 /// Each Show/Hide title flips, Hide to Show, for the reason
 /// ``StatusBarCommands`` records: a menu item says what choosing it will do.
-/// None takes a keyboard shortcut, so a stray key never rearranges the window
-/// mid-show. The group opens the section Hide Status Bar closes; it is
+/// Every item takes a shortcut from ``ViewMenuShortcut``, each held by two or
+/// three modifiers so a stray key does not rearrange the window mid-show. The group opens the section Hide Status Bar closes; it is
 /// registered just before ``StatusBarCommands`` and carries the section's
 /// leading divider.
 struct PanelCommands: Commands {
@@ -59,12 +59,14 @@ struct PanelCommands: Commands {
                         comment: "View menu item that enters Arrange mode, where the main window's panels move")
                 }
             }
+            .keyboardShortcut(ViewMenuShortcut.arrangePanels)
 
             Menu {
                 ForEach(BuiltInPanelLayout.allCases, id: \.self) { builtIn in
                     Toggle(isOn: arrangeBinding(builtIn)) {
                         Self.title(for: builtIn)
                     }
+                    .keyboardShortcut(ViewMenuShortcut.panelLayout(builtIn))
                 }
 
                 Divider()
@@ -77,9 +79,32 @@ struct PanelCommands: Commands {
                         "Reset to Standard",
                         comment: "Panel Layout submenu item that restores the Standard layout and shows every panel")
                 }
+                .keyboardShortcut(ViewMenuShortcut.resetPanelLayout)
             } label: {
                 Text("Panel Layout", comment: "View menu submenu choosing how the main window's panels are arranged")
             }
+
+            // Its own choice, not the switching mode's: preview still holds
+            // the staged shot in Take to Program, and the monitors must not
+            // change size because a click's meaning did.
+            Button {
+                let isHidden = layout.isPreviewMonitorHidden
+                model.eventBus.tap("previewMonitor.menuItem", domain: .platform, params: ["visible": .bool(isHidden)])
+                var changed = layout
+                changed.isPreviewMonitorHidden = !isHidden
+                panels.apply(changed)
+            } label: {
+                if layout.isPreviewMonitorHidden {
+                    Text(
+                        "Show Preview Monitor",
+                        comment: "View menu item that shows the main window's preview monitor beside program")
+                } else {
+                    Text(
+                        "Hide Preview Monitor",
+                        comment: "View menu item that hides the main window's preview monitor, enlarging program")
+                }
+            }
+            .keyboardShortcut(ViewMenuShortcut.previewMonitor)
 
             ForEach(MainWindowPanel.allCases.filter(\.isHideable), id: \.self) { panel in
                 Button {
@@ -95,6 +120,7 @@ struct PanelCommands: Commands {
                 } label: {
                     Self.visibilityTitle(for: panel, isHidden: layout.isHidden(panel))
                 }
+                .keyboardShortcut(ViewMenuShortcut.panelVisibility(panel))
             }
         }
     }
@@ -119,7 +145,7 @@ struct PanelCommands: Commands {
     ///
     /// - Parameter builtIn: The built-in layout.
     /// - Returns: Its name in the Panel Layout submenu.
-    private static func title(for builtIn: BuiltInPanelLayout) -> Text {
+    static func title(for builtIn: BuiltInPanelLayout) -> Text {
         switch builtIn {
         case .standard:
             Text("Standard", comment: "Panel Layout submenu item: one main window panel per row")

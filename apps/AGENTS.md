@@ -17,6 +17,8 @@ Engine architecture, the package dependency rules, and the data flow rules are i
 - Deliver services to views through protocol-typed custom `@Environment` keys (`(any SomeServiceProtocol)?`).
 - Use SwiftUI for UI; use AppKit where SwiftUI doesn't cover a need (e.g., hosting Metal preview content in an `MTKView`).
 - Use design tokens for consistent styling once a shared design-tokens file exists for the UI layer.
+- **Every View menu item takes a keyboard shortcut**, however many modifiers that needs, unless it belongs to a list built at run time (a plug-in's panes). Keep the window items' keys in `ViewMenuShortcut`, whose tests hold them clear of every other menu-bar key.
+- **The Shortcuts settings pane lists every shortcut the app binds**, read from the same value the item binds (`ShortcutListingSection`). A new shortcut goes in `ProductionShortcut`, `ViewMenuShortcut`, or `MenuShortcut`, never inline at the item.
 
 ## State Management
 - Use `@State` for view-local state and for owning an `@Observable` model (see Swift Language & Idioms).

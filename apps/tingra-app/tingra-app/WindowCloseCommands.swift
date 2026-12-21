@@ -71,7 +71,7 @@ struct WindowCloseCommands: Commands {
             } label: {
                 Text("Close", comment: "File menu item closing the frontmost window, when it is not the main window")
             }
-            .keyboardShortcut("w", modifiers: .command)
+            .keyboardShortcut(MenuShortcut.closeWindow.shortcut)
             .disabled(windowClose == nil)
         }
     }

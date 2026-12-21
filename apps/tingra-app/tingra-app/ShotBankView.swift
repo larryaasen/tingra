@@ -110,11 +110,19 @@ struct ShotBankView: View {
     private static let captionSpacing: CGFloat = 4
 
     /// How many 16:9 tiles a row is sized to show across its width before
-    /// the bank wraps onto another row. Sizing by count keeps the tiles
-    /// proportional to the window — the same reason the monitors above take
-    /// their height from the width — while leaving each large enough to read
-    /// a face or a pattern in.
+    /// the bank wraps onto another row, until the operator picks a size with
+    /// the Shots panel's size slider (``ShotSizeSlider``). Sizing by count
+    /// keeps the tiles proportional to the window — the same reason the
+    /// monitors above take their height from the width — while leaving each
+    /// large enough to read a face or a pattern in.
     private static let tilesAcrossRow: CGFloat = 7
+
+    /// The picture heights the size slider offers, in points: the smallest
+    /// still shows a face, the largest is a 480-point-wide 16:9 tile. A
+    /// height, not a count of tiles a row: a count fits nothing in a narrow
+    /// panel, where every count floors at ``minimumHeight`` and the slider
+    /// would change nothing.
+    static let chosenHeightRange: ClosedRange<CGFloat> = 48...270
 
     /// The shortest a tile's picture may be, so tiles stay readable in a
     /// window near the 640-point minimum width.
@@ -124,8 +132,9 @@ struct ShotBankView: View {
     /// here sit on the same edge.
     private static let cornerRadius: CGFloat = 8
 
-    /// The picture height the bank's tiles need at a given row width: 16:9
-    /// pictures, ``tilesAcrossRow`` of them fitting across the width. Past
+    /// The picture height the bank's tiles need at a given row width, until
+    /// the operator picks a size: 16:9 pictures, ``tilesAcrossRow`` of them
+    /// fitting across the width. Past
     /// that many, or once the floor at ``minimumHeight`` makes fewer fit,
     /// the tiles wrap onto further rows. The captions beneath add their own
     /// line, and the bank's height is its rows', taken from the tiles
@@ -136,6 +145,33 @@ struct ShotBankView: View {
     static func tileHeight(forRowWidth width: CGFloat) -> CGFloat {
         let tileWidth = (width - tileSpacing * (tilesAcrossRow - 1)) / tilesAcrossRow
         return max(minimumHeight, tileWidth * 9 / 16)
+    }
+
+    /// The tallest picture the size slider offers in a row: one tile across
+    /// the whole width, within ``chosenHeightRange``.
+    ///
+    /// - Parameters:
+    ///   - width: The width a row spans.
+    ///   - aspectRatio: The pictures' width over their height.
+    /// - Returns: The slider's largest height.
+    static func largestChosenHeight(forRowWidth width: CGFloat, aspectRatio: CGFloat) -> CGFloat {
+        guard aspectRatio > 0 else { return chosenHeightRange.lowerBound }
+        return min(max(width / aspectRatio, chosenHeightRange.lowerBound), chosenHeightRange.upperBound)
+    }
+
+    /// The tiles' picture height: the operator's chosen height, held within
+    /// ``chosenHeightRange`` and to what fits the row, or the width-derived
+    /// height of ``tileHeight(forRowWidth:)`` while none is chosen.
+    ///
+    /// - Parameters:
+    ///   - width: The width a row spans.
+    ///   - chosen: The height picked on the size slider, or nil for none.
+    ///   - aspectRatio: The pictures' width over their height.
+    /// - Returns: The height to pass as ``tileHeight``.
+    static func tileHeight(forRowWidth width: CGFloat, chosen: CGFloat?, aspectRatio: CGFloat) -> CGFloat {
+        guard let chosen else { return tileHeight(forRowWidth: width) }
+        let largest = largestChosenHeight(forRowWidth: width, aspectRatio: aspectRatio)
+        return min(max(chosen, chosenHeightRange.lowerBound), largest)
     }
 
     /// The bank: the shot tiles, or the placeholder when there are none, in
@@ -213,10 +249,10 @@ struct ShotBankView: View {
                 }
             }
 
-            // The monitors' caption style, with the shot's shortcut
-            // after the name for the first nine, so the bank answers "which
-            // shot is ⌘4" where the operator is looking.
-            caption(for: tile, at: index)
+            // The monitors' caption style, with the shot's shortcut before
+            // the name for the first nine, so the bank answers "which shot
+            // is ⌘4" where the operator is looking.
+            Text(verbatim: tile.caption(at: index))
                 .font(.callout)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -242,24 +278,6 @@ struct ShotBankView: View {
                 targetedTileID = nil
             }
         }
-    }
-
-    /// A tile's caption: the shot's name, followed in parentheses by the key
-    /// that stages it (``ProductionShortcut/stageShotSymbol(forIndex:)``) for
-    /// a shot in the first nine positions, and the bare name past them.
-    ///
-    /// - Parameters:
-    ///   - tile: The tile to caption.
-    ///   - index: The shot's position in the switcher order.
-    /// - Returns: The caption.
-    private func caption(for tile: ShotBankTile, at index: Int) -> Text {
-        if let symbol = ProductionShortcut.stageShotSymbol(forIndex: index) {
-            return Text(
-                "\(tile.name) (\(symbol))",
-                comment: "Shot bank tile caption: the shot's name, then the shortcut that stages it, e.g. Default (⌘1)"
-            )
-        }
-        return Text(verbatim: tile.name)
     }
 
     /// A tile's picture: the thumbnail, unbadged, with the tally border — or

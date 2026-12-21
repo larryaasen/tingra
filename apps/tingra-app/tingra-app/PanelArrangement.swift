@@ -10,8 +10,8 @@
 import Foundation
 import Observation
 
-/// The main window's panel layout and **Arrange mode**, shared by the window
-/// and the View menu (``PanelCommands``).
+/// The main window's panel layout, the shot bank's tile size, and **Arrange
+/// mode**, shared by the window and the View menu (``PanelCommands``).
 ///
 /// The layout is written through to ``WindowLayoutPreferences`` on every
 /// change, so it is kept per Mac whichever control made it. While arranging,
@@ -36,6 +36,21 @@ final class PanelArrangement {
         }
     }
 
+    /// The shot bank's tile height in points, set by the Shots panel's size
+    /// slider (``ShotSizeSlider``) and written through to the preferences
+    /// like the layout; nil until the operator picks one.
+    ///
+    /// Here rather than in the window's own state because the panels are
+    /// drawn inside ``PanelColumn``'s closure: the column redraws for what
+    /// it observes, and a value read from the window's `@State` inside that
+    /// closure would leave the tiles at their old size.
+    var shotTileHeight: CGFloat? {
+        didSet {
+            guard shotTileHeight != oldValue else { return }
+            preferences.setShotTileHeight(shotTileHeight)
+        }
+    }
+
     /// Whether the window is in Arrange mode, where panels move and their
     /// content is inert.
     private(set) var isArranging = false
@@ -50,6 +65,7 @@ final class PanelArrangement {
     init(preferences: WindowLayoutPreferences = WindowLayoutPreferences()) {
         self.preferences = preferences
         self.layout = preferences.panelLayout
+        self.shotTileHeight = preferences.shotTileHeight
     }
 
     /// Replaces the layout: a built-in layout or Reset from the menu, or a

@@ -55,10 +55,12 @@ import SwiftUI
 /// ⌥⌘S rather than ⇧⌘S or ⌥⇧⌘S, which are left for the File menu the
 /// document UI will bring (ARCHITECTURE.md, "Snapshots").
 ///
-/// **The case order is the reading order** the Shortcuts pane prints, so the
-/// pane needs no list of its own: stage a shot, take it (instantly or over the
-/// armed transition), take the program down, the two session controls, save a
-/// still of the program, then the one window command.
+/// **The case order is the reading order** the Shortcuts pane's Production
+/// section prints, so the section needs no list of its own: stage a shot,
+/// take it (instantly or over the armed transition), take the program down,
+/// the two session controls, then save a still of the program. The one
+/// window command, ``toggleStatusBar``, is printed with the View menu's
+/// items instead (``ShortcutListingSection``).
 enum ProductionShortcut: String, CaseIterable, Sendable {
     /// Stage the *n*th shot of the switcher on preview — ⌘1 through ⌘9. In
     /// Take to Program the same keys take it (``ShotClick``).
@@ -119,7 +121,7 @@ enum ProductionShortcut: String, CaseIterable, Sendable {
 
     /// The shortcut that stages the shot at the given switcher position, as
     /// macOS prints it — "⌘1" through "⌘9" — or nil past ``stageShotLimit``.
-    /// What the shot bank's captions append to a shot's name, so the tile
+    /// What the shot bank's captions put before a shot's name, so the tile
     /// answers "which shot is ⌘4" without a trip to the Shots menu.
     ///
     /// - Parameter index: The shot's zero-based position in the switcher order.
@@ -267,7 +269,7 @@ enum ProductionShortcut: String, CaseIterable, Sendable {
     ///   - modifiers: The modifiers held.
     ///   - keyLabel: The key's own glyph or letter.
     /// - Returns: The shortcut as macOS prints it.
-    private static func symbol(modifiers: EventModifiers, keyLabel: String) -> String {
+    static func symbol(modifiers: EventModifiers, keyLabel: String) -> String {
         var glyphs = ""
         if modifiers.contains(.control) { glyphs += "⌃" }
         if modifiers.contains(.option) { glyphs += "⌥" }

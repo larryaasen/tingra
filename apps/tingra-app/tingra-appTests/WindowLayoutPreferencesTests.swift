@@ -150,4 +150,36 @@ struct WindowLayoutPreferencesTests {
         #expect(layout.rows.map(\.panels) == [[.mixer], [.monitors], [.shots], [.transition], [.layers]])
         #expect(layout.hidden.isEmpty)
     }
+
+    @Test("no shot tile height is chosen on a fresh install, so the tiles follow the panel's width")
+    func shotTileHeightStartsUnchosen() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+
+        #expect(try Self.makeStore(suiteName: suiteName).shotTileHeight == nil)
+    }
+
+    @Test("a chosen shot tile height is kept for the next launch, and forgetting it clears it")
+    func shotTileHeightPersists() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+
+        try Self.makeStore(suiteName: suiteName).setShotTileHeight(120)
+        #expect(try Self.makeStore(suiteName: suiteName).shotTileHeight == 120)
+        try Self.makeStore(suiteName: suiteName).setShotTileHeight(nil)
+        #expect(try Self.makeStore(suiteName: suiteName).shotTileHeight == nil)
+    }
+
+    @Test("a shot tile height outside the slider's range is clamped to it, written or read")
+    func shotTileHeightIsClamped() throws {
+        let suiteName = "WindowLayoutPreferencesTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let store = try Self.makeStore(suiteName: suiteName)
+
+        store.setShotTileHeight(4000)
+        #expect(store.shotTileHeight == ShotBankView.chosenHeightRange.upperBound)
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(1.0, forKey: WindowLayoutPreferences.shotTileHeightKey)
+        #expect(store.shotTileHeight == ShotBankView.chosenHeightRange.lowerBound)
+    }
 }

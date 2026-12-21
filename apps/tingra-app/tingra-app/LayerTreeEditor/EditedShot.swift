@@ -39,6 +39,22 @@ struct EditedShot: Equatable {
         tally == .onAir
     }
 
+    /// The monitor the layer handles ride: the one showing this shot, preview
+    /// while it is staged there and program otherwise. With the preview
+    /// monitor hidden, a staged shot that is also on program keeps its
+    /// handles on program, and one that is only staged has none, since
+    /// program shows a different picture.
+    ///
+    /// - Parameters:
+    ///   - previewShotID: The shot staged on preview, if any.
+    ///   - isPreviewMonitorShown: Whether the window shows the preview
+    ///     monitor.
+    /// - Returns: The monitor, or `nil` when none shows the shot.
+    func handlesMonitor(previewShotID: ShotID?, isPreviewMonitorShown: Bool) -> MonitorOverlayTarget? {
+        if isPreviewMonitorShown, shot.id == previewShotID { return .preview }
+        return isOnAir ? .program : nil
+    }
+
     /// Resolves which shot the editor follows.
     ///
     /// A held program snapshot (a shot a preset switch kept on program from

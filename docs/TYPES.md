@@ -691,7 +691,8 @@ surface is:
 - `WindowLayoutPreferences` — whether the inspector is shown, and the panel layout, per Mac.
 - `ContentView` — the main window's detail column: rows of panels, as the panel layout gives them.
 - `PanelChrome` — a main window panel: titled header over its content.
-- `PanelLayout` — the main window's rows of panels and hidden set, with the move and repair rules.
+- `StagedShotCue` — the Monitors panel's green cue naming the staged shot while the preview monitor is hidden.
+- `PanelLayout` — the main window's rows of panels, hidden set, and hidden preview monitor, with the move and repair rules.
 - `PanelRow` — one row of panels: one, or up to three stacks side by side.
 - `PanelRowFit` — a row's fit at one width: stack widths, or stacked whole.
 - `MainWindowPanel` — a main window panel's identity: Monitors, Shots, Transition, Layers, Mixer.
@@ -716,7 +717,7 @@ surface is:
 - `DestinationTemplateMatching` (file) — which template a typed URL matches.
 - `DestinationTemplateURLKey` — a URL reduced for template comparison.
 - `MixerView` — the console mixer panel: strip panels, master, monitor row.
-- `StripRowSpacer` — hidden stand-ins aligning the master strip's rows.
+- `StripRowSpacer` — hidden stand-ins keeping every mixer strip's rows the same height.
 - `FaderScale` — the pure mapping between fader travel and linear gain.
 - `EffectChainView` — one strip's audio effect chain editor, in a popover.
 - `LayerEffectChainView` — one layer's video effect chain editor.
@@ -782,7 +783,7 @@ surface is:
 - `StatusBarView` — the status bar: recording, on-air, and format readings.
 - `StatusBarCommands` — the View-menu Show/Hide Status Bar item, ⌘/.
 - `SidebarVisibilityCommands` — the View-menu Show/Hide Sidebar item, ⌃⌘S.
-- `PanelCommands` — the View-menu Arrange Panels item, Panel Layout submenu, and each panel's Show/Hide item.
+- `PanelCommands` — the View-menu Arrange Panels item, Panel Layout submenu, and Show/Hide items for the preview monitor and each panel.
 - `StatusBarItem` — the pure lamp and symbol reading behind the status bar.
 - `StreamHealth` — whether a live stream is delivered well, for the bar.
 - `KeepAwakePreferences` — whether a stream or recording keeps the Mac awake.
@@ -922,6 +923,9 @@ surface is:
 - `MonitorRenderContext` — the one Metal device and `CIContext` monitors share.
 - `InputGridView` — the multiview window's grid of running inputs.
 - `ShotBankView` — the shot bank: one tile per shot of the active preset.
+- `ShotSizeSlider` — the Shots panel's slider sizing every shot tile.
+- `LaunchProgressView` — the main window's cover while the project opens.
+- `MainWindow` — the main window's content, keeping its saved frame's key stable.
 - `ShotBankTile` — the pure tile derivation behind the shot bank.
 - `FlowLayout` — a layout wrapping its subviews into rows; the shot bank's tiles.
 - `TakeToProgramCue` — the bank's red cue while a pick takes to program.
@@ -951,6 +955,10 @@ surface is:
 - `PresetCommands` — the Presets menu: Add Preset, then each preset.
 - `ProgramLayout` — the pure arrangement that seeds a fresh project's shots.
 - `ProductionShortcut` — the closed list of production keyboard shortcuts.
+- `MenuShortcut` — the fixed keys of the File, app, and other menu items.
+- `ShortcutListing` — one row of the Shortcuts settings pane.
+- `ShortcutListingSection` — a titled group of the Shortcuts pane's rows.
+- `ViewMenuShortcut` — the View menu's panel, layout, and tally border keys.
 - `SettingsView` — the settings window: a pane list beside the open pane.
 - `SettingsPane` — the closed list of built-in settings panes.
 - `SettingsSelection` — what the list selects: a built-in or plug-in pane.

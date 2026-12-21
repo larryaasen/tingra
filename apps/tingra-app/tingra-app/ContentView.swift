@@ -137,9 +137,27 @@ struct ContentView: View {
     ///
     /// - Parameter width: The width inside the Monitors panel.
     /// - Returns: The monitors' height, floored at ``minimumMonitorsHeight``.
-    private static func monitorsHeight(forContentWidth width: CGFloat) -> CGFloat {
+    static func monitorsHeight(forContentWidth width: CGFloat) -> CGFloat {
         let eachMonitorWidth = (width - sectionSpacing) / 2
         return max(minimumMonitorsHeight, eachMonitorWidth * 9 / 16)
+    }
+
+    /// The most of the window's height program may take while the preview
+    /// monitor is hidden, so the shot bank under it stays on screen.
+    private static let programAloneHeightShare: CGFloat = 0.6
+
+    /// The program monitor's size while the preview monitor is hidden: 16:9
+    /// across the panel, held to ``programAloneHeightShare`` of the window's
+    /// height, but never smaller than it is beside preview.
+    ///
+    /// - Parameters:
+    ///   - width: The width inside the Monitors panel.
+    ///   - windowHeight: The height the window shows the column in.
+    /// - Returns: The monitor's size.
+    static func programAloneSize(forContentWidth width: CGFloat, windowHeight: CGFloat) -> CGSize {
+        let pairedHeight = monitorsHeight(forContentWidth: width)
+        let height = max(pairedHeight, min(width * 9 / 16, windowHeight * programAloneHeightShare))
+        return CGSize(width: min(width, height * 16 / 9), height: height)
     }
 
     /// The window body: a scrollable column of panels (``PanelColumn``), in
@@ -176,7 +194,7 @@ struct ContentView: View {
                     columnWidth: Self.columnWidth(forWindowWidth: proxy.size.width),
                     spacing: Self.sectionSpacing
                 ) { panel, width in
-                    self.panel(panel, width: width)
+                    self.panel(panel, width: width, windowHeight: proxy.size.height)
                 }
                 .padding(Self.columnPadding)
             }
@@ -239,9 +257,14 @@ struct ContentView: View {
         // they ride the main window alone.
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                FadeToBlackButton(model: model)
-                StreamButton(model: model)
-                RecordButton(model: model)
+                // Nothing to take off air, stream, or record until the show
+                // is up.
+                Group {
+                    FadeToBlackButton(model: model)
+                    StreamButton(model: model)
+                    RecordButton(model: model)
+                }
+                .disabled(model.isStarting)
             }
             ToolbarItem(placement: .primaryAction) {
                 SettingsButton(model: model)
@@ -259,13 +282,14 @@ struct ContentView: View {
     /// - Parameters:
     ///   - panel: The panel.
     ///   - width: The panel's width.
+    ///   - windowHeight: The height the window shows the column in.
     /// - Returns: The panel.
     @ViewBuilder
-    private func panel(_ panel: MainWindowPanel, width: CGFloat) -> some View {
+    private func panel(_ panel: MainWindowPanel, width: CGFloat, windowHeight: CGFloat) -> some View {
         let contentWidth = Self.contentWidth(forPanelWidth: width)
         switch panel {
         case .monitors:
-            monitorsPanel(contentWidth: contentWidth)
+            monitorsPanel(contentWidth: contentWidth, windowHeight: windowHeight)
         case .shots:
             shotsPanel(contentWidth: contentWidth)
         case .transition:
@@ -297,32 +321,51 @@ struct ContentView: View {
     /// scroll view leaves no other choice, and ``monitorsHeight`` on why the
     /// height comes from the width.
     ///
-    /// - Parameter contentWidth: The width inside the panel.
+    /// The View menu's Hide Preview Monitor leaves program alone, larger, in
+    /// the middle of the panel (``programAloneSize(forContentWidth:windowHeight:)``).
+    /// Preview keeps running behind it, so the header then names a staged
+    /// shot that no monitor shows (``StagedShotCue``).
+    ///
+    /// - Parameters:
+    ///   - contentWidth: The width inside the panel.
+    ///   - windowHeight: The height the window shows the column in.
     /// - Returns: The Monitors panel.
-    private func monitorsPanel(contentWidth: CGFloat) -> some View {
-        PanelChrome(
+    private func monitorsPanel(contentWidth: CGFloat, windowHeight: CGFloat) -> some View {
+        let showsPreview = !panels.layout.isPreviewMonitorHidden
+        let programAlone = Self.programAloneSize(forContentWidth: contentWidth, windowHeight: windowHeight)
+        let handlesMonitor = model.editedShot?.handlesMonitor(
+            previewShotID: model.previewShotID, isPreviewMonitorShown: showsPreview)
+        return PanelChrome(
             Text("Monitors", comment: "Title of the main window panel holding the preview and program monitors")
         ) {
+            if !showsPreview,
+                let staged = StagedShotCue.unseenShot(staged: model.previewShot, onProgram: model.activeShotID)
+            {
+                StagedShotCue(name: staged.name)
+            }
+        } content: {
             HStack(spacing: Self.sectionSpacing) {
                 // Preview left of program, the switcher convention: the
                 // operator reads left to right, staging then taking.
                 // The layer handles ride the monitor showing the edited
-                // shot: preview while it is staged, program only in the
-                // fallback where nothing is (``EditedShot``).
+                // shot (``EditedShot/handlesMonitor(previewShotID:isPreviewMonitorShown:)``).
                 // Square corners on both (Larry, 2026-09-13): a monitor
                 // shows the exact pixels going to air, corners included,
                 // the way Final Cut's Viewer and every switcher's program
                 // pane do; rounding is for tiles that are buttons.
-                MonitorTile(
-                    source: model.previewRelay, label: previewLabel, badgeTint: .green,
-                    aspectRatio: model.programAspectRatio, cornerRadius: 0,
-                    monitorOverlays: model.monitorOverlayLineup(for: .preview)
-                ) {
-                    if let edited = model.editedShot, model.previewShotID == edited.shot.id {
-                        LayerHandlesOverlay(model: model, edited: edited, isMirrored: model.isMonitorMirrored(.preview))
+                if showsPreview {
+                    MonitorTile(
+                        source: model.previewRelay, label: previewLabel, badgeTint: .green,
+                        aspectRatio: model.programAspectRatio, cornerRadius: 0,
+                        monitorOverlays: model.monitorOverlayLineup(for: .preview)
+                    ) {
+                        if let edited = model.editedShot, handlesMonitor == .preview {
+                            LayerHandlesOverlay(
+                                model: model, edited: edited, isMirrored: model.isMonitorMirrored(.preview))
+                        }
                     }
+                    .snapshotMenu(model: model, subject: .preview, tapName: "previewMonitorSnapshot.menuItem")
                 }
-                .snapshotMenu(model: model, subject: .preview, tapName: "previewMonitorSnapshot.menuItem")
                 MonitorTile(
                     source: model.programRelay,
                     label: programLabel,
@@ -332,20 +375,27 @@ struct ContentView: View {
                     cornerRadius: 0,
                     monitorOverlays: model.monitorOverlayLineup(for: .program)
                 ) {
-                    if let edited = model.editedShot, model.previewShotID != edited.shot.id {
+                    if let edited = model.editedShot, handlesMonitor == .program {
                         LayerHandlesOverlay(model: model, edited: edited, isMirrored: model.isMonitorMirrored(.program))
                     }
                 }
                 .snapshotMenu(model: model, subject: .program, tapName: "programMonitorSnapshot.menuItem")
             }
-            .frame(height: Self.monitorsHeight(forContentWidth: contentWidth))
+            .frame(
+                maxWidth: showsPreview ? .infinity : programAlone.width,
+                minHeight: showsPreview ? Self.monitorsHeight(forContentWidth: contentWidth) : programAlone.height,
+                maxHeight: showsPreview ? Self.monitorsHeight(forContentWidth: contentWidth) : programAlone.height
+            )
+            .frame(maxWidth: .infinity)
 
             HStack(spacing: Self.sectionSpacing) {
-                shotCaption(
-                    model.previewShot,
-                    placeholder: Text(
-                        "No shot staged", comment: "Caption under the preview monitor when nothing is staged")
-                )
+                if showsPreview {
+                    shotCaption(
+                        model.previewShot,
+                        placeholder: Text(
+                            "No shot staged", comment: "Caption under the preview monitor when nothing is staged")
+                    )
+                }
                 shotCaption(
                     model.programShot,
                     placeholder: Text(
@@ -366,23 +416,34 @@ struct ContentView: View {
     ///
     /// The bank's tile size comes from the panel's width
     /// (``ShotBankView/tileHeight(forRowWidth:)``), for the reason the
-    /// monitors' height does; a panel too narrow for every tile wraps them
-    /// onto more rows and grows to hold them.
+    /// monitors' height does, until the size slider at the header's trailing
+    /// end (``ShotSizeSlider``) picks a height for every tile together; a
+    /// panel too narrow for every tile wraps them onto more rows and grows to
+    /// hold them.
     ///
     /// - Parameter contentWidth: The width inside the panel.
     /// - Returns: The Shots panel.
     private func shotsPanel(contentWidth: CGFloat) -> some View {
-        PanelChrome(Text("Shots", comment: "Heading over the shot bank beneath the monitors")) {
+        let tileHeight = ShotBankView.tileHeight(
+            forRowWidth: contentWidth, chosen: panels.shotTileHeight, aspectRatio: model.programAspectRatio)
+        return PanelChrome(Text("Shots", comment: "Heading over the shot bank beneath the monitors")) {
             addShotMenu
             // The bank's red cue: a click on a tile below goes to air.
             if model.switchingMode == .takeToProgram {
                 TakeToProgramCue()
             }
-        } content: {
-            ShotBankView(
+            // The size slider sits at the header's far end, where a grid's
+            // zoom control sits in the Mac's own photo and file browsers.
+            Spacer(minLength: 12)
+            ShotSizeSlider(
                 model: model,
-                tileHeight: ShotBankView.tileHeight(forRowWidth: contentWidth)
-            ) { shot in
+                chosenHeight: Bindable(panels).shotTileHeight,
+                height: tileHeight,
+                largestHeight: ShotBankView.largestChosenHeight(
+                    forRowWidth: contentWidth, aspectRatio: model.programAspectRatio)
+            )
+        } content: {
+            ShotBankView(model: model, tileHeight: tileHeight) { shot in
                 renameText = shot.name
                 shotBeingRenamed = shot
             }

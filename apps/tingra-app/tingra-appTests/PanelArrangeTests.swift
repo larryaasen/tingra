@@ -8,7 +8,9 @@
 //
 
 import Foundation
+import Observation
 import SwiftUI
+import Synchronization
 import Testing
 
 @testable import TingraApp
@@ -453,5 +455,26 @@ struct PanelArrangeTests {
         arrangement.endSplitDrag()
 
         #expect(!undoManager.canUndo)
+    }
+
+    @Test("a shot size picked on the slider is observed by the panels and kept for the next launch")
+    func shotTileHeightIsObservedAndKept() async throws {
+        let suiteName = "PanelArrangeTests-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let arrangement = try Self.makeArrangement(suiteName: suiteName)
+        #expect(arrangement.shotTileHeight == nil)
+
+        // The panels redraw from PanelColumn's closure, so the height must
+        // reach them through observation, not the window's own state.
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = arrangement.shotTileHeight
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+        arrangement.shotTileHeight = 140
+
+        #expect(changed.withLock { $0 })
+        #expect(try Self.makeArrangement(suiteName: suiteName).shotTileHeight == 140)
     }
 }

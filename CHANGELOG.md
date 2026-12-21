@@ -37,6 +37,14 @@
 - sdk: You can now give a plug-in settings of its own, and Tingra.app draws a pane for them.
 - app: You can now change a loaded plug-in's own settings in Settings > Plug-in Settings, saved on this Mac.
 - sdk: Fixed sound handed to an output plug-in claiming to last hundreds of times its real length.
+- app: Each shot's shortcut now comes before its name in the Shots panel, so a long name never hides it.
+- app: Fixed mixer channels having different heights, so their faders, meters, and mutes line up.
+- app: You can now hide the preview monitor from the View menu, for a larger program monitor.
+- app: Every View menu item now has a keyboard shortcut, from showing panels to tally border widths.
+- app: Settings > Shortcuts now lists every keyboard shortcut, grouped by menu, plug-in commands included.
+- app: You can now make the shots larger or smaller with the size slider in the Shots panel's corner.
+- app: While Tingra starts, the window now says which project is opening instead of looking empty.
+- app: Fixed the main window opening at a smaller size after an update, which stacked its panels.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.

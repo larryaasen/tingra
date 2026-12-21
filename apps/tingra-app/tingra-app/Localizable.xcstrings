@@ -37,6 +37,7 @@
     },
     "%@ (%@)" : {
       "comment" : "Shot bank tile caption: the shot's name, then the shortcut that stages it, e.g. Default (⌘1)",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3123,6 +3124,23 @@
         }
       }
     },
+    "File" : {
+      "comment" : "Shortcuts settings: heading over the File menu's shortcuts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo"
+          }
+        }
+      }
+    },
     "Finishing…" : {
       "comment" : "Recording status: the file is being closed so it is playable",
       "localizations" : {
@@ -3430,6 +3448,23 @@
         }
       }
     },
+    "Hide Preview Monitor" : {
+      "comment" : "View menu item that hides the main window's preview monitor, enlarging program",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau-Monitor ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar monitor de previo"
+          }
+        }
+      }
+    },
     "Hide Shot Bank" : {
       "comment" : "View menu item that hides the shot bank under the monitors",
       "extractionState" : "stale",
@@ -3580,6 +3615,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inactivo"
+          }
+        }
+      }
+    },
+    "In the layer list" : {
+      "comment" : "Shortcuts settings: where the Delete key deletes a layer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Ebenenliste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la lista de capas"
           }
         }
       }
@@ -4345,6 +4397,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Principal"
+          }
+        }
+      }
+    },
+    "Make every shot larger or smaller" : {
+      "comment" : "Tooltip on the Shots panel's size slider",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Einstellungen vergrößern oder verkleinern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrandar o reducir todas las tomas"
           }
         }
       }
@@ -6063,6 +6132,23 @@
         }
       }
     },
+    "Opening “%@”…" : {
+      "comment" : "Shown over the main window while the app starts, naming the project being opened",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wird geöffnet …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abriendo «%@»…"
+          }
+        }
+      }
+    },
     "Open…" : {
       "comment" : "File menu item opening a project file",
       "localizations" : {
@@ -6603,6 +6689,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Superposiciones del previo"
+          }
+        }
+      }
+    },
+    "Preview: %@" : {
+      "comment" : "Cue naming the staged shot while the preview monitor is hidden",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previo: %@"
+          }
+        }
+      }
+    },
+    "Production" : {
+      "comment" : "Shortcuts settings: heading over the switching, streaming, and recording shortcuts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produktion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Producción"
           }
         }
       }
@@ -8001,6 +8121,23 @@
         }
       }
     },
+    "Shot size" : {
+      "comment" : "Accessibility label of the Shots panel's size slider",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungsgröße"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de las tomas"
+          }
+        }
+      }
+    },
     "Shot: %@" : {
       "comment" : "Inspector column title naming the shot being edited",
       "localizations" : {
@@ -8172,6 +8309,108 @@
         }
       }
     },
+    "Show or Hide Inspector" : {
+      "comment" : "Shortcuts settings: name of the View menu's inspector item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspektor ein- oder ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar el inspector"
+          }
+        }
+      }
+    },
+    "Show or Hide Layers Panel" : {
+      "comment" : "Shortcuts settings: name of the View menu's Layers panel item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebenenbereich ein- oder ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar el panel de capas"
+          }
+        }
+      }
+    },
+    "Show or Hide Mixer Panel" : {
+      "comment" : "Shortcuts settings: name of the View menu's Mixer panel item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mischpultbereich ein- oder ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar el panel del mezclador"
+          }
+        }
+      }
+    },
+    "Show or Hide Preview Monitor" : {
+      "comment" : "Shortcuts settings: name of the View menu's preview monitor item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau-Monitor ein- oder ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar el monitor de previo"
+          }
+        }
+      }
+    },
+    "Show or Hide Shots Panel" : {
+      "comment" : "Shortcuts settings: name of the View menu's Shots panel item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungsbereich ein- oder ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar el panel de tomas"
+          }
+        }
+      }
+    },
+    "Show or Hide Sidebar" : {
+      "comment" : "Shortcuts settings: name of the View menu's sidebar item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenleiste ein- oder ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar la barra lateral"
+          }
+        }
+      }
+    },
     "Show or Hide Status Bar" : {
       "comment" : "Shortcuts settings: name of the ⌘/ action",
       "localizations" : {
@@ -8185,6 +8424,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar u ocultar la barra de estado"
+          }
+        }
+      }
+    },
+    "Show or Hide Transition Panel" : {
+      "comment" : "Shortcuts settings: name of the View menu's Transition panel item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übergangsbereich ein- oder ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar el panel de transición"
+          }
+        }
+      }
+    },
+    "Show Preview Monitor" : {
+      "comment" : "View menu item that shows the main window's preview monitor beside program",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau-Monitor einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar monitor de previo"
           }
         }
       }
@@ -9653,6 +9926,23 @@
         }
       }
     },
+    "This shot is staged on preview. Choose View > Show Preview Monitor to see it." : {
+      "comment" : "Tooltip on the cue naming the staged shot while the preview monitor is hidden",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einstellung ist auf Vorschau vorbereitet. Wähle „Darstellung“ > „Vorschau-Monitor einblenden“, um sie zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta toma está preparada en previo. Elige Visualización > Mostrar monitor de previo para verla."
+          }
+        }
+      }
+    },
     "Tingra has stopped saving so nothing is written back. Quit Tingra, then remove what remains by hand." : {
       "comment" : "Data settings: footer under the kinds of data that could not be removed",
       "localizations" : {
@@ -10098,6 +10388,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generadores de vídeo"
+          }
+        }
+      }
+    },
+    "View" : {
+      "comment" : "Shortcuts settings: heading over the View menu's shortcuts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualización"
           }
         }
       }

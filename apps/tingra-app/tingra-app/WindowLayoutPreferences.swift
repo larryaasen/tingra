@@ -30,6 +30,10 @@ struct WindowLayoutPreferences {
     /// JSON (``PanelLayout``).
     static let panelLayoutKey = "window.panelLayout"
 
+    /// The defaults key the shot bank's chosen tile height persists under,
+    /// in points: the Shots panel's size slider (``ShotSizeSlider``).
+    static let shotTileHeightKey = "window.shotBank.tileHeight"
+
     /// The defaults key the shot bank's visibility was kept under before the
     /// panel layout held it. Read once, into the layout's hidden set, and
     /// removed when the layout is first written.
@@ -67,6 +71,29 @@ struct WindowLayoutPreferences {
     /// - Parameter isPresented: Whether the column is shown.
     func setInspectorPresented(_ isPresented: Bool) {
         defaults.set(isPresented, forKey: Self.inspectorPresentedKey)
+    }
+
+    /// The shot bank's tile height picked on the size slider, clamped to
+    /// ``ShotBankView/chosenHeightRange``, or nil while none has been
+    /// picked, when the tiles take their size from the panel's width.
+    var shotTileHeight: CGFloat? {
+        guard defaults.object(forKey: Self.shotTileHeightKey) != nil else { return nil }
+        let range = ShotBankView.chosenHeightRange
+        return min(max(CGFloat(defaults.double(forKey: Self.shotTileHeightKey)), range.lowerBound), range.upperBound)
+    }
+
+    /// Records the shot bank's tile height, or forgets it.
+    ///
+    /// - Parameter height: The height in points, clamped to
+    ///   ``ShotBankView/chosenHeightRange``, or nil to size the tiles from
+    ///   the panel's width again.
+    func setShotTileHeight(_ height: CGFloat?) {
+        guard let height else {
+            defaults.removeObject(forKey: Self.shotTileHeightKey)
+            return
+        }
+        let range = ShotBankView.chosenHeightRange
+        defaults.set(Double(min(max(height, range.lowerBound), range.upperBound)), forKey: Self.shotTileHeightKey)
     }
 
     /// The main window's panel layout as stored.

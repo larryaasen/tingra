@@ -15,6 +15,25 @@ import TingraPlugInKit
 
 /// The project document: loading it, adopting it into the session, and saving it.
 extension EngineModel {
+    /// The project a launch is about to open, for the window's title while
+    /// the engine boots: the last project when its file is still there,
+    /// else the default document. ``loadProject()`` settles it, falling back
+    /// to the default when the last project cannot be read.
+    ///
+    /// - Parameters:
+    ///   - last: The project open when the app last quit, if any.
+    ///   - defaultURL: The default project document's location.
+    ///   - fileExists: Whether a file is at a path (injectable for tests).
+    /// - Returns: The project's location.
+    nonisolated static func expectedProjectURL(
+        last: URL?,
+        defaultURL: URL,
+        fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    ) -> URL {
+        guard let last, fileExists(last.path(percentEncoded: false)) else { return defaultURL }
+        return last
+    }
+
     /// Loads the project document at boot: the project the app last had open
     /// when its file is still readable, else the default project, adopting
     /// the recorded preset (or the document's first) as the active preset.
