@@ -199,6 +199,73 @@ struct PlugInsTests {
                 """)
     }
 
+    @Test("the table prints a plug-in's attributions under it, verbatim, each link on the line after its text")
+    func tableWithAttributions() {
+        let report = PlugInLoadReport(
+            kitVersion: "0.2.0", safeMode: false, folders: ["~/Plug-ins"],
+            plugIns: [
+                .init(
+                    id: "com.example.core", name: "Core", version: nil, source: .compiledIn, path: nil, state: .active,
+                    reason: nil, message: nil, warnings: [], attributions: [.init(text: "Uses Example.", url: nil)]),
+                .init(
+                    id: "com.example.alpha", name: "Alpha", version: "1.0", source: .bundle, path: "~/Plug-ins/A",
+                    state: .active, reason: nil, message: nil, warnings: ["embeds a kit"],
+                    attributions: [
+                        .init(
+                            text: "Example® is a trademark of Example Corp.\nUsed with permission.",
+                            url: "https://example.com"),
+                        .init(text: "Uses Another.", url: nil),
+                    ]),
+            ])
+
+        #expect(
+            report.table == """
+                PLUG-IN KIT 0.2.0
+                BUILT IN
+                  active   Core  (id: com.example.core)
+                           Uses Example.
+                INSTALLED
+                  active   Alpha 1.0  (id: com.example.alpha)
+                           ~/Plug-ins/A
+                           Example® is a trademark of Example Corp.
+                           Used with permission.
+                           https://example.com
+                           Uses Another.
+                           warning: embeds a kit
+                """)
+    }
+
+    @Test("the listing's JSON carries each attribution and round-trips unchanged")
+    func jsonCarriesAttributions() throws {
+        let report = PlugInLoadReport(
+            kitVersion: "0.2.0", safeMode: false, folders: ["~/Plug-ins"],
+            plugIns: [
+                .init(
+                    id: "com.example.alpha", name: "Alpha", version: "1.0", source: .bundle, path: "~/Plug-ins/A",
+                    state: .active, reason: nil, message: nil, warnings: [],
+                    attributions: [
+                        .init(text: "Example® is a trademark of Example Corp.", url: "https://example.com")
+                    ]),
+                .init(
+                    id: "com.example.beta", name: "Beta", version: nil, source: .bundle, path: "~/Plug-ins/B",
+                    state: .active, reason: nil, message: nil, warnings: [],
+                    attributions: [.init(text: "Uses Example.", url: nil)]),
+                .init(
+                    id: "com.example.core", name: "Core", version: nil, source: .compiledIn, path: nil, state: .active,
+                    reason: nil, message: nil, warnings: []),
+            ])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+
+        let json = String(decoding: try encoder.encode(report), as: UTF8.self)
+
+        #expect(json.contains(#""url" : "https://example.com""#))
+        #expect(json.contains(#""text" : "Example® is a trademark of Example Corp.""#))
+        #expect(json.contains(#""url" : null"#))
+        #expect(json.contains(#""attributions" : ["#))
+        #expect(try JSONDecoder().decode(PlugInLoadReport.self, from: Data(json.utf8)) == report)
+    }
+
     @Test("the table names safe mode, and where bundles go when none is installed")
     func tableInSafeModeWithNothingInstalled() {
         let report = PlugInLoadReport(kitVersion: "0.1.0", safeMode: true, folders: ["~/A", "/B"], plugIns: [])

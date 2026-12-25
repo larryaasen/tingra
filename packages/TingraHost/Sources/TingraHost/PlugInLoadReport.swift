@@ -114,6 +114,11 @@ public struct PlugInLoadReport: Codable, Sendable, Equatable {
         /// kit, each as its message.
         public let warnings: [String]
 
+        /// The notices an active plug-in asks to be shown with it, in its
+        /// own order; empty when it has none or is not active (PLUGINS.md,
+        /// Decision 74).
+        public let attributions: [Attribution]
+
         /// Creates an entry.
         ///
         /// - Parameters:
@@ -126,9 +131,10 @@ public struct PlugInLoadReport: Codable, Sendable, Equatable {
         ///   - reason: The refusal or skip reason.
         ///   - message: The explanation.
         ///   - warnings: Defects that did not keep it out.
+        ///   - attributions: The notices it asks to be shown.
         public init(
             id: String?, name: String, version: String?, source: Source, path: String?, state: State,
-            reason: String?, message: String?, warnings: [String]
+            reason: String?, message: String?, warnings: [String], attributions: [Attribution] = []
         ) {
             self.id = id
             self.name = name
@@ -139,6 +145,7 @@ public struct PlugInLoadReport: Codable, Sendable, Equatable {
             self.reason = reason
             self.message = message
             self.warnings = warnings
+            self.attributions = attributions
         }
 
         /// The JSON keys, spelled out so the document's shape is the
@@ -153,10 +160,12 @@ public struct PlugInLoadReport: Codable, Sendable, Equatable {
             case reason
             case message
             case warnings
+            case attributions
         }
 
         /// Decodes an entry. `name`, `source`, `state`, and `warnings` are
-        /// required; the rest may be missing, read as `nil`.
+        /// required; the rest may be missing, read as `nil`, or as none for
+        /// `attributions`.
         ///
         /// - Parameter decoder: The decoder.
         /// - Throws: `DecodingError` when a required key is missing or a
@@ -172,7 +181,8 @@ public struct PlugInLoadReport: Codable, Sendable, Equatable {
                 state: try container.decode(State.self, forKey: .state),
                 reason: try container.decodeIfPresent(String.self, forKey: .reason),
                 message: try container.decodeIfPresent(String.self, forKey: .message),
-                warnings: try container.decode([String].self, forKey: .warnings))
+                warnings: try container.decode([String].self, forKey: .warnings),
+                attributions: try container.decodeIfPresent([Attribution].self, forKey: .attributions) ?? [])
         }
 
         /// Encodes every key, writing `null` for an absent value, so a
@@ -190,6 +200,57 @@ public struct PlugInLoadReport: Codable, Sendable, Equatable {
             try container.encode(reason, forKey: .reason)
             try container.encode(message, forKey: .message)
             try container.encode(warnings, forKey: .warnings)
+            try container.encode(attributions, forKey: .attributions)
+        }
+
+        /// One of a plug-in's attributions as the report carries it: an
+        /// object under the `attributions` key.
+        public struct Attribution: Codable, Sendable, Equatable {
+            /// The notice, exactly as the plug-in gave it.
+            public let text: String
+
+            /// The page the notice points to, as an absolute URL string, or
+            /// `nil` for none.
+            public let url: String?
+
+            /// Creates an attribution.
+            ///
+            /// - Parameters:
+            ///   - text: The notice.
+            ///   - url: The page it points to, when it has one.
+            public init(text: String, url: String?) {
+                self.text = text
+                self.url = url
+            }
+
+            /// The JSON keys, spelled out so the object's shape is the
+            /// contract.
+            enum CodingKeys: String, CodingKey {
+                case text
+                case url
+            }
+
+            /// Decodes an attribution. `text` is required; `url` may be
+            /// missing, read as `nil`.
+            ///
+            /// - Parameter decoder: The decoder.
+            /// - Throws: `DecodingError` when `text` is missing or a value is
+            ///   malformed.
+            public init(from decoder: any Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.init(
+                    text: try container.decode(String.self, forKey: .text),
+                    url: try container.decodeIfPresent(String.self, forKey: .url))
+            }
+
+            /// Encodes both keys, writing `null` for an absent link.
+            ///
+            /// - Parameter encoder: The encoder.
+            public func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(text, forKey: .text)
+                try container.encode(url, forKey: .url)
+            }
         }
     }
 }
@@ -221,7 +282,7 @@ extension PlugInLoadReport {
                 Entry(
                     id: outcome.plugIn.id.rawValue, name: outcome.plugIn.name, version: nil, source: .compiledIn,
                     path: nil, state: outcome.error == nil ? .active : .failed, reason: nil,
-                    message: outcome.error, warnings: []))
+                    message: outcome.error, warnings: [], attributions: outcome.attributions))
         }
 
         var loaded = bundles
@@ -250,7 +311,7 @@ extension PlugInLoadReport {
                     Entry(
                         id: outcome.plugIn.id.rawValue, name: outcome.plugIn.name, version: version, source: .bundle,
                         path: path, state: outcome.error == nil ? .active : .failed, reason: nil,
-                        message: outcome.error, warnings: warningMessages))
+                        message: outcome.error, warnings: warningMessages, attributions: outcome.attributions))
             } else if let skip = claim(&skipped, at: url, { $0.url }) {
                 let warningMessages = claim(&warnings, at: url, { $0.url }).map { [$0.message] } ?? []
                 let crash = skip.reason == .crashed ? crashes.first { Self.samePath($0.url, url) } : nil
@@ -299,4 +360,23 @@ struct PlugInActivationOutcome: Sendable {
     /// What `activate` threw, described, or `nil` when it activated. Kept
     /// as text, since an error need not be `Sendable`.
     let error: String?
+
+    /// The attributions the report carries: the plug-in's own once it has
+    /// activated, and none when its `activate` threw.
+    var attributions: [PlugInLoadReport.Entry.Attribution] {
+        guard error == nil else { return [] }
+        return plugIn.shownAttributions.map {
+            PlugInLoadReport.Entry.Attribution(text: $0.text, url: $0.url?.absoluteString)
+        }
+    }
+}
+
+extension PlugIn {
+    /// The attributions a host shows for the plug-in: its own, less any
+    /// whose text is empty or only whitespace. Every front end reads this
+    /// rather than ``PlugIn/attributions``, so they agree on what counts as
+    /// nothing to show.
+    public var shownAttributions: [PlugInAttribution] {
+        attributions.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
 }

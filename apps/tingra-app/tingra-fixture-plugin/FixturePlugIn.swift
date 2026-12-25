@@ -8,6 +8,7 @@
 //
 
 import CoreImage
+import Foundation
 import Synchronization
 import TingraEventBus
 import TingraPlugInKit
@@ -32,6 +33,14 @@ final class FixturePlugIn: BundledPlugIn {
     /// The plug-in's one setting, which the app draws a pane for (PLUGINS.md,
     /// Decision 72).
     let parameters = [Parameter(key: "isLoud", name: "Loud", defaultIsOn: false)]
+
+    /// The plug-in's one attribution, which the app shows in that pane and
+    /// the CLI lists (PLUGINS.md, Decision 74).
+    let attributions = [
+        PlugInAttribution(
+            text: "Fixture™ is an example of a notice a plug-in asks Tingra to show.",
+            url: URL(string: "https://example.com/fixture"))
+    ]
 
     /// The host's bus, once activated.
     private let eventBus = Mutex<EventBus?>(nil)

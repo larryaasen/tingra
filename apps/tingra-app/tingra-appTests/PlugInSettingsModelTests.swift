@@ -21,6 +21,7 @@ private final class TunablePlugIn: PlugIn {
     let id: PlugInID
     let name: String
     let parameters: [Parameter]
+    let attributions: [PlugInAttribution]
 
     /// Every payload `setParameters` received, in order.
     let received = Mutex<[[String: JSONValue]]>([])
@@ -31,13 +32,16 @@ private final class TunablePlugIn: PlugIn {
     ///   - id: The id, in string form.
     ///   - name: The name.
     ///   - parameters: The settings it declares.
+    ///   - attributions: The notices it asks to be shown.
     init(
         id: String, name: String = "Tunable",
-        parameters: [Parameter] = [Parameter(key: "isLoud", name: "Loud", defaultIsOn: false)]
+        parameters: [Parameter] = [Parameter(key: "isLoud", name: "Loud", defaultIsOn: false)],
+        attributions: [PlugInAttribution] = []
     ) {
         self.id = PlugInID(rawValue: id)
         self.name = name
         self.parameters = parameters
+        self.attributions = attributions
     }
 
     func activate(in context: PlugInContext) async throws {}
@@ -85,6 +89,47 @@ struct PlugInSettingsModelTests {
 
             #expect(model.entries.map(\.name) == ["Alpha", "Beta"])
             #expect(model.entries.first?.parameters.map(\.key) == ["isLoud"])
+            #expect(model.entries.allSatisfy { $0.attributions.isEmpty })
+        }
+    }
+
+    @Test("a plug-in's attributions ride on its pane in its own order, each with its link or without one")
+    func entriesCarryAttributions() async throws {
+        try await withDefaults { defaults in
+            let model = model(defaults)
+            let linked = PlugInAttribution(
+                text: "Example® is a trademark of Example Corp.", url: URL(string: "https://example.com"))
+            let textOnly = PlugInAttribution(text: "Uses Example.")
+
+            model.load([
+                TunablePlugIn(id: "com.example.a", name: "Alpha", attributions: [linked]),
+                TunablePlugIn(id: "com.example.b", name: "Beta", attributions: [textOnly, linked]),
+            ])
+
+            #expect(model.entries.map(\.attributions) == [[linked], [textOnly, linked]])
+            #expect(model.entries.first?.attributions.map(\.url?.absoluteString) == ["https://example.com"])
+            #expect(model.entries.last?.attributions.first?.url == nil)
+            #expect(model.entries.map(\.parameters.count) == [1, 1])
+        }
+    }
+
+    @Test("a plug-in with an attribution and no settings still gets a pane, and is handed no payload")
+    func attributionAloneGetsAPane() async throws {
+        try await withDefaults { defaults in
+            let credited = TunablePlugIn(
+                id: "com.example.credited", name: "Credited", parameters: [],
+                attributions: [PlugInAttribution(text: "Uses Example.")])
+            let blank = TunablePlugIn(
+                id: "com.example.blank", name: "Blank", parameters: [], attributions: [PlugInAttribution(text: " \n")])
+            let model = model(defaults)
+
+            model.load([credited, blank])
+            await model.settle()
+
+            #expect(model.entries.map(\.name) == ["Credited"])
+            #expect(model.entries.first?.parameters.isEmpty == true)
+            #expect(model.entries.first?.attributions.map(\.text) == ["Uses Example."])
+            #expect(credited.received.withLock { $0 }.isEmpty)
         }
     }
 

@@ -46,6 +46,9 @@
 - app: While Tingra starts, the window now says which project is opening instead of looking empty.
 - app: Fixed the main window opening at a smaller size after an update, which stacked its panels.
 - sdk: The plug-in kit is now 0.2.0, so an older Tingra refuses a plug-in built for it and says why.
+- sdk: You can now give a plug-in attributions, such as a trademark line, and Tingra shows them.
+- app: A plug-in's attributions, such as a trademark line and its link, now show in its settings pane.
+- cli: The plug-ins listing now shows each plug-in's attributions, as attributions under --json.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.
@@ -71,6 +74,7 @@
 - engine: The shot renderer now writes program frames in the color space their BT.709 tags name.
 - engine: Fixed a movie playback test that waited forever when a slow runner dropped a frame.
 - app: A sidebar row's tap event now says if it came from a click, Space, or an assistive technology.
+- engine: Added attributions to PlugInLoadReport entries, and PlugIn.shownAttributions to TingraHost.
 
 # 0.2.1 11/25/2026
 

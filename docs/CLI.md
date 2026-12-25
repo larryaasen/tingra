@@ -147,19 +147,26 @@ A bundle that embeds its own kit in another form than the CLI's (`embeddedKit`: 
 ```json
 {
   "folders" : [ "~/Library/Application Support/Tingra/Plug-ins", "/Library/Application Support/Tingra/Plug-ins" ],
-  "kitVersion" : "0.1.0",
+  "kitVersion" : "0.2.0",
   "plugIns" : [
-    { "id" : "com.moonwink.tingra.generators", "message" : null, "name" : "Generators", "path" : null,
-      "reason" : null, "source" : "compiledIn", "state" : "active", "version" : null, "warnings" : [ ] },
-    { "id" : "com.example.lower-thirds", "message" : "'LowerThirds.tingraplugin' is turned off. …",
-      "name" : "LowerThirds", "path" : "~/Library/Application Support/Tingra/Plug-ins/LowerThirds.tingraplugin",
+    { "attributions" : [ ], "id" : "com.moonwink.tingra.generators", "message" : null, "name" : "Generators",
+      "path" : null, "reason" : null, "source" : "compiledIn", "state" : "active", "version" : null,
+      "warnings" : [ ] },
+    { "attributions" : [ { "text" : "Example® is a registered trademark of Example Corp.",
+                           "url" : "https://example.com" } ],
+      "id" : "com.example.titles", "message" : null, "name" : "Titles",
+      "path" : "~/Library/Application Support/Tingra/Plug-ins/Titles.tingraplugin",
+      "reason" : null, "source" : "bundle", "state" : "active", "version" : "2.0.1", "warnings" : [ ] },
+    { "attributions" : [ ], "id" : "com.example.lower-thirds",
+      "message" : "'LowerThirds.tingraplugin' is turned off. …", "name" : "LowerThirds",
+      "path" : "~/Library/Application Support/Tingra/Plug-ins/LowerThirds.tingraplugin",
       "reason" : "disabled", "source" : "bundle", "state" : "skipped", "version" : "1.2.0", "warnings" : [ ] }
   ],
   "safeMode" : false
 }
 ```
 
-`version` is the bundle's `CFBundleShortVersionString`; a compiled-in plug-in has none of its own. The listing exits 0 whatever the states, because a refused bundle is data, not a failed command. App-tier plug-ins are not listed: the CLI cannot ask the system for the app's extensions, and the app's Plug-ins pane shows both tiers.
+`version` is the bundle's `CFBundleShortVersionString`; a compiled-in plug-in has none of its own. `attributions` holds the notices an active plug-in asks to be shown with it, such as a trademark line a technology it uses requires, in the plug-in's own order (PLUGINS.md, Decision 74). Each is a `text`, exactly as the plug-in gave it, and a `url`, the page it points to or `null`. The array is empty for a plug-in with none and for one that is not `active`. The table prints each under the plug-in's row, the text first and the link on the line after it. The listing exits 0 whatever the states, because a refused bundle is data, not a failed command. App-tier plug-ins are not listed: the CLI cannot ask the system for the app's extensions, and the app's Plug-ins pane shows both tiers.
 
 **`tingra-cli plug-ins disable <id>`** and **`enable <id>`** turn a plug-in bundle off and back on, in the file every front end reads. `enable` also clears a crash record. Each exits 64 for a plug-in built into Tingra, which is always on, or for an id no installed bundle declares; `enable` still accepts an id the file records whose bundle has since been removed, so the entry can be cleared. Turning on a plug-in already on, or off one already off, changes nothing and exits 0. A file that cannot be read or written exits 70 and is never overwritten. A running `serve` keeps its plug-ins until it restarts.
 

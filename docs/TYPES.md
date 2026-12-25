@@ -101,6 +101,7 @@ repo, under one version, `PlugInKitVersion.current` (Decisions 28 and 37;
 - `BundledPlugIn` — a `PlugIn` shipped as a bundle's principal class.
 - `PlugInKitVersion` — the kit's SemVer, checked before a bundle's code loads.
 - `PlugInID` — a plug-in's stable reverse-DNS identifier and event domain.
+- `PlugInAttribution` — a notice a plug-in asks the host to show, with a link.
 - `MediaProviderID` — the stable identifier for a media input provider.
 - `MediaInputProvider` — a plug-in's factory of inputs that play media files.
 - `MediaRegistering` — the registration seam where media plug-ins attach.
@@ -149,6 +150,7 @@ Shift as the app opens, by the app's offer after a crash, or with
 - `PlugInActivation` — what a launch activated, with the bundle scan.
 - `PlugInLoadReport` — each host-tier plug-in a launch met, with its state.
 - `PlugInLoadReport.Entry` — one plug-in in the report: id, state, reason.
+- `PlugInLoadReport.Entry.Attribution` — a plug-in's notice, as text and URL.
 - `PlugInBundleLoader` — scans, admits, and loads `*.tingraplugin` bundles.
 - `PlugInBundle` — a loaded bundle: its plug-in instance and directory.
 - `PlugInBundleScan` — one scan's result: found, loaded, problems, skipped.
@@ -996,8 +998,8 @@ surface is:
 - `PlugInListing` — the pane's rows as a value, both tiers joined by id.
 - `BundleStanding` — what a bundle's row offers: a toggle or a refusal.
 - `PlugInEnablementModel` — the observable model behind the toggles.
-- `PlugInParametersView` — the pane the app draws for a plug-in's settings.
-- `PlugInSettingsModel` — the plug-ins with settings, and their values.
+- `PlugInParametersView` — a plug-in's pane: its attributions and settings.
+- `PlugInSettingsModel` — the plug-ins with a pane, and their values.
 - `PlugInSettingsPreferences` — those values, per Mac, in the defaults.
 - `LogFileCommands` — the Help menu's Share Log File… item.
 - **Log window** (`LogWindow/`) — the live, filterable view of the log:

@@ -72,6 +72,19 @@ final class MyPlugIn: BundledPlugIn {
 }
 ```
 
+If a technology your plug-in uses asks products to show a credit, a trademark
+line, or a license notice, return it from `attributions`, with a link if it
+needs one. Tingra shows each exactly as given: in Tingra.app under **Settings >
+Plug-in Settings**, and in `tingra-cli plug-ins`.
+
+```swift
+let attributions = [
+    PlugInAttribution(
+        text: "Example® is a registered trademark of Example Corp.",
+        url: URL(string: "https://example.com"))
+]
+```
+
 ### Info.plist
 
 Tingra reads three keys before it runs any of the bundle's code:

@@ -10,18 +10,19 @@
 import Foundation
 import Observation
 import TingraEventBus
+import TingraHost
 import TingraPlugInKit
 
 /// The model behind the settings panes of host-tier plug-ins: which loaded
-/// plug-ins declare settings of their own, and the values the operator gave
-/// them (PLUGINS.md, Decisions 71 and 72).
+/// plug-ins declare settings of their own or carry attributions, and the
+/// values the operator gave them (PLUGINS.md, Decisions 71, 72, and 74).
 ///
 /// The app draws these panes itself from what each plug-in declares, unlike
 /// an app-tier plug-in's, which is a remote view the plug-in draws.
 @MainActor
 @Observable
 final class PlugInSettingsModel {
-    /// One plug-in with settings, as its pane needs it.
+    /// One plug-in with a pane, as its pane needs it.
     struct Entry: Identifiable {
         /// The plug-in's id.
         let id: PlugInID
@@ -29,11 +30,16 @@ final class PlugInSettingsModel {
         /// The plug-in's name, the pane's title.
         let name: String
 
-        /// The settings it declares, in display order.
+        /// The settings it declares, in display order. Empty for a plug-in
+        /// whose pane shows only its attributions.
         let parameters: [Parameter]
+
+        /// The notices the plug-in asks to be shown, in its own order.
+        let attributions: [PlugInAttribution]
     }
 
-    /// The loaded plug-ins that declare settings, by name.
+    /// The loaded plug-ins that declare settings or carry attributions, by
+    /// name.
     private(set) var entries: [Entry] = []
 
     /// Every plug-in's stored values, those of plug-ins not loaded this
@@ -80,12 +86,14 @@ final class PlugInSettingsModel {
         }
         entries = activated.compactMap { plugIn in
             let parameters = plugIn.parameters
-            guard !parameters.isEmpty else { return nil }
+            let attributions = plugIn.shownAttributions
+            guard !parameters.isEmpty || !attributions.isEmpty else { return nil }
             plugIns[plugIn.id] = plugIn
-            return Entry(id: plugIn.id, name: plugIn.name, parameters: parameters)
+            return Entry(id: plugIn.id, name: plugIn.name, parameters: parameters, attributions: attributions)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        for entry in entries {
+        // A plug-in listed for its attributions alone has no settings to take.
+        for entry in entries where !entry.parameters.isEmpty {
             handOver(to: entry.id)
         }
     }

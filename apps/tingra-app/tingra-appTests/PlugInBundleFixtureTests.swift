@@ -132,6 +132,22 @@ struct PlugInBundleFixtureTests {
         #expect(received.first { $0.name == "fixture.settings" }?.params?["isLoud"] == .bool(true))
     }
 
+    @Test("the fixture's attribution crosses the bundle boundary, into the pane's entry and the load report")
+    func fixtureCarriesItsAttribution() async throws {
+        let folder = try stagedFolder(codesignArguments: ["--sign", "-", "--force"])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let activation = await PlugInLoader().activate(
+            [], thenBundlesFrom: PlugInBundleLoader(folders: [folder], stateDirectory: stateDirectory(in: folder)),
+            in: context(eventBus: EventBus(), inputs: InputRegistry()))
+        let fixture = try #require(activation.activated.first)
+        let text = "Fixture™ is an example of a notice a plug-in asks Tingra to show."
+
+        #expect(
+            fixture.attributions == [PlugInAttribution(text: text, url: URL(string: "https://example.com/fixture"))])
+        #expect(
+            activation.report.plugIns.first?.attributions == [.init(text: text, url: "https://example.com/fixture")])
+    }
+
     @Test("the kit version the fixture declares is one this host loads")
     func fixtureDeclaresALoadableKitVersion() throws {
         let info = try #require(FoundationPlugInBundleOpener().info(ofBundleAt: try builtFixture()))

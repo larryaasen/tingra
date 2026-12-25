@@ -153,6 +153,10 @@ public struct PlugInContext: Sendable {
 /// for them, stores the values for the operator rather than the project, and
 /// hands them back through ``setParameters(_:)`` (PLUGINS.md, Decision 71).
 /// Both default to nothing.
+///
+/// A plug-in may also carry ``attributions``, notices the host shows
+/// wherever it lists the plug-in (PLUGINS.md, Decision 74). They default to
+/// none.
 public protocol PlugIn: Sendable {
     /// The plug-in's stable identifier, also its event domain.
     var id: PlugInID { get }
@@ -194,6 +198,18 @@ public protocol PlugIn: Sendable {
     ///
     /// - Parameter parameters: The parameter payload.
     func setParameters(_ parameters: [String: JSONValue]) async
+
+    /// The notices the host shows wherever it lists the plug-in, in display
+    /// order, such as a trademark line a technology the plug-in uses
+    /// requires. A host reads them once, after ``activate(in:)`` returns, as
+    /// it does ``parameters``. Empty by default, and a host then shows
+    /// nothing.
+    ///
+    /// A list rather than one optional value: a plug-in may owe a notice to
+    /// more than one technology, and a conformer's property of the
+    /// non-optional type would not satisfy an optional requirement, leaving
+    /// the default in place without a diagnostic.
+    var attributions: [PlugInAttribution] { get }
 }
 
 extension PlugIn {
@@ -203,4 +219,7 @@ extension PlugIn {
     /// By default a plug-in has no settings to take, matching the empty
     /// ``parameters`` it declares.
     public func setParameters(_ parameters: [String: JSONValue]) async {}
+
+    /// By default a plug-in has no attributions.
+    public var attributions: [PlugInAttribution] { [] }
 }

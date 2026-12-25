@@ -45,6 +45,37 @@ private final class ThrowingPlugIn: BundledPlugIn {
     func activate(in context: PlugInContext) async throws { throw ActivationError() }
 }
 
+/// A bundled plug-in whose id is `com.example.credited` and which carries an
+/// attribution with a link.
+private final class CreditedBundlePlugIn: BundledPlugIn {
+    let id = PlugInID(rawValue: "com.example.credited")
+    let name = "Credited"
+    let attributions = [
+        PlugInAttribution(
+            text: "Example is a trademark of Example Corp.", url: URL(string: "https://example.com/credits"))
+    ]
+    init() {}
+    func activate(in context: PlugInContext) async throws {}
+}
+
+/// A compiled-in plug-in carrying the attributions it is given, whose
+/// `activate` throws when told to.
+private struct CreditedPlugIn: PlugIn {
+    /// The error its activation throws.
+    struct ActivationError: Error {}
+
+    let id: PlugInID
+    let name = "Credited"
+    let attributions: [PlugInAttribution]
+
+    /// Whether `activate` throws.
+    var throwsOnActivate = false
+
+    func activate(in context: PlugInContext) async throws {
+        if throwsOnActivate { throw ActivationError() }
+    }
+}
+
 /// A class that is not a plug-in, named as a bundle's principal class.
 private final class NotAPlugIn {}
 
@@ -56,7 +87,7 @@ private let symbolNotFound = NSError(
 
 /// What a fake bundle's principal class resolves to.
 private enum FakePrincipal: Sendable {
-    case alpha, beta, throwing, notAPlugIn, none, throwsSymbolNotFound
+    case alpha, beta, throwing, credited, notAPlugIn, none, throwsSymbolNotFound
 
     /// The class the fake load returns.
     func load() throws -> AnyClass? {
@@ -64,6 +95,7 @@ private enum FakePrincipal: Sendable {
         case .alpha: AlphaPlugIn.self
         case .beta: BetaPlugIn.self
         case .throwing: ThrowingPlugIn.self
+        case .credited: CreditedBundlePlugIn.self
         case .notAPlugIn: NotAPlugIn.self
         case .none: nil
         case .throwsSymbolNotFound: throw symbolNotFound
@@ -1018,6 +1050,59 @@ struct PlugInBundleLoaderTests {
         #expect(report.plugIns.map(\.state) == [.skipped])
         #expect(report.plugIns.first?.reason == "crashed")
         #expect(report.plugIns.first?.message?.contains("was loading in tingra-cli serve") == true)
+    }
+
+    @Test("the report carries an active plug-in's attributions, with or without a link, and none otherwise")
+    func reportCarriesAttributions() async throws {
+        let folder = try PlugInFolder(["Credited.tingraplugin", "Plain.tingraplugin"])
+        defer { folder.remove() }
+        let opener = FakeOpener([
+            "Credited.tingraplugin": .declaring("com.example.credited", principal: .credited),
+            "Plain.tingraplugin": .declaring("com.example.alpha"),
+        ])
+        let notice = "Example is a trademark of Example Corp."
+        let compiledIn: [any PlugIn] = [
+            CreditedPlugIn(
+                id: PlugInID(rawValue: "com.example.linked"),
+                attributions: [PlugInAttribution(text: notice, url: URL(string: "https://example.com"))]),
+            CreditedPlugIn(
+                id: PlugInID(rawValue: "com.example.two"),
+                attributions: [PlugInAttribution(text: notice), PlugInAttribution(text: "Uses Another.")]),
+            CreditedPlugIn(id: PlugInID(rawValue: "com.example.none"), attributions: []),
+            CreditedPlugIn(id: PlugInID(rawValue: "com.example.blank"), attributions: [PlugInAttribution(text: " \n")]),
+            CreditedPlugIn(
+                id: PlugInID(rawValue: "com.example.threw"), attributions: [PlugInAttribution(text: notice)],
+                throwsOnActivate: true),
+        ]
+
+        let report = await PlugInLoader().activate(
+            compiledIn, thenBundlesFrom: loader(folder, opener), in: context(EventBus())
+        ).report
+
+        #expect(
+            report.plugIns.map(\.attributions) == [
+                [.init(text: notice, url: "https://example.com")],
+                [.init(text: notice, url: nil), .init(text: "Uses Another.", url: nil)],
+                [],
+                [],
+                [],
+                [.init(text: notice, url: "https://example.com/credits")],
+                [],
+            ])
+        #expect(report.plugIns.map(\.state) == [.active, .active, .active, .active, .failed, .active, .active])
+    }
+
+    @Test("the attributions a host shows are the plug-in's own, in order, less any whose text is blank")
+    func shownAttributions() {
+        let id = PlugInID(rawValue: "com.example.credited")
+        let credit = PlugInAttribution(text: "Uses Example.")
+        let other = PlugInAttribution(text: "Uses Another.")
+        let blanks = [PlugInAttribution(text: ""), PlugInAttribution(text: "  \t\n")]
+
+        #expect(CreditedPlugIn(id: id, attributions: [credit, other]).shownAttributions == [credit, other])
+        #expect(CreditedPlugIn(id: id, attributions: []).shownAttributions.isEmpty)
+        #expect(CreditedPlugIn(id: id, attributions: blanks).shownAttributions.isEmpty)
+        #expect(CreditedPlugIn(id: id, attributions: [blanks[0], credit, blanks[1]]).shownAttributions == [credit])
     }
 
     @Test("every skip reason explains itself, naming the bundle")

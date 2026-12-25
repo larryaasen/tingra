@@ -236,8 +236,8 @@ struct PlugInSwitch {
 extension PlugInLoadReport {
     /// The human readable listing, in the `devices` table's style: the kit
     /// version and safe mode, then the built-in plug-ins and the installed
-    /// bundles, each row with its state, and under a bundle its path and
-    /// anything that went wrong.
+    /// bundles, each row with its state, and under it a bundle's path, the
+    /// plug-in's attributions, and anything that went wrong.
     var table: String {
         let heading = "PLUG-IN KIT \(kitVersion)" + (safeMode ? " — SAFE MODE: no plug-in bundles were loaded" : "")
         let builtIn = plugIns.filter { $0.source == .compiledIn }
@@ -265,6 +265,14 @@ extension PlugInLoadReport {
             lines.append("  \(state)  \(padded)  (id: \(entry.id ?? "none declared"))")
             if let path = entry.path {
                 lines.append(indent + path)
+            }
+            for attribution in entry.attributions {
+                // Each notice goes out exactly as the plug-in gave it, with
+                // no label, and its link on a line of its own.
+                lines += attribution.text.split(whereSeparator: \.isNewline).map { indent + $0 }
+                if let url = attribution.url {
+                    lines.append(indent + url)
+                }
             }
             if let message = entry.message {
                 lines.append(indent + (entry.reason.map { "\($0): " } ?? "") + message)

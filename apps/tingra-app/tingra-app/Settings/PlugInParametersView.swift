@@ -11,9 +11,10 @@ import SwiftUI
 import TingraEventBus
 import TingraPlugInKit
 
-/// The settings pane of one host-tier plug-in: a control per parameter the
-/// plug-in declares, drawn by the app, since such a plug-in has no interface
-/// of its own (PLUGINS.md, Decision 72).
+/// The settings pane of one host-tier plug-in: its attributions, when it has
+/// any, then a control per parameter the plug-in declares, drawn by the app,
+/// since such a plug-in has no interface of its own (PLUGINS.md, Decisions 72
+/// and 74).
 ///
 /// The controls are the ones effects, inputs, and monitor overlays share.
 /// Edits apply live and persist on this Mac; each control reports its own
@@ -29,14 +30,25 @@ struct PlugInParametersView: View {
     /// The bus taps are reported on.
     let eventBus: EventBus
 
+    /// Opens an attribution's link in the operator's browser.
+    @Environment(\.openURL) private var openURL
+
     /// The plug-in's stored values.
     private var payload: [String: JSONValue] {
         settings.values[entry.id] ?? [:]
     }
 
-    /// A grouped form, in the plug-in's own order and sections.
+    /// A grouped form: the attributions first, under the pane's title, then
+    /// the settings in the plug-in's own order and sections.
     var body: some View {
         Form {
+            if !entry.attributions.isEmpty {
+                Section {
+                    ForEach(Array(entry.attributions.enumerated()), id: \.offset) { _, attribution in
+                        attributionRow(attribution)
+                    }
+                }
+            }
             ForEach(Array(entry.parameters.enumerated()), id: \.element.key) { index, parameter in
                 if let section = parameter.section, index == 0 || entry.parameters[index - 1].section != section {
                     // Section headings come from the plug-in, like its
@@ -49,6 +61,34 @@ struct PlugInParametersView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// One of the plug-in's attributions: its text exactly as the plug-in
+    /// gave it, never translated, and its link, shown as the address it
+    /// opens.
+    ///
+    /// - Parameter attribution: The attribution.
+    /// - Returns: The row.
+    private func attributionRow(_ attribution: PlugInAttribution) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: attribution.text)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+            if let url = attribution.url {
+                Button {
+                    eventBus.tap(
+                        "plugInAttribution.link", domain: .plugIn,
+                        params: ["id": .string(entry.id.rawValue), "url": .string(url.absoluteString)])
+                    openURL(url)
+                } label: {
+                    Text(verbatim: url.absoluteString)
+                }
+                .buttonStyle(.link)
+            }
+        }
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The control for one parameter, by kind.
