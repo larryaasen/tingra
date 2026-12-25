@@ -7,6 +7,6 @@
 	<key>com.moonwink.tingra.plug-in.id</key>
 	<string>com.moonwink.tingra.fixture</string>
 	<key>com.moonwink.tingra.plug-in.kit-version</key>
-	<string>0.1.0</string>
+	<string>0.2.0</string>
 </dict>
 </plist>

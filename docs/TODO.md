@@ -264,7 +264,7 @@ are the checks still open from those, pointing at their records there.
           image, which GitHub still marks as a preview.
         - [ ] Larry: create the public `larryaasen/tingra-plug-in-sdk`
           (empty is fine) and extend `TINGRA_RELEASE_TOKEN` to it.
-        - [ ] Larry: the first publish, through Actions → Release
+        - [ ] Larry: the first publish, at kit 0.2.0, through Actions → Release
           TingraPlugInSDK (Xcode 27.2 since 2026-11-07, the same as a
           local build here; the runner's 27.2 was the release candidate
           when pinned, so check `xcodebuild -version` in the run's log).
@@ -281,13 +281,14 @@ are the checks still open from those, pointing at their records there.
     and sound, is built 2026-12-17 (PLUGINS.md, "NDI: the input as
     built"), and its output and tally 2026-12-19 (PLUGINS.md, "NDI: the
     output and tally as built").*
-    - [ ] Larry: confirm the purpose given to NDI when the SDK was
-      downloaded covers Tingra's use, since the license limits the SDK to
-      it (PLUGINS.md, "What NDI's license asks", §3j).
-    - [ ] Ask NDI: does MIT for the plug-in's own code plus NDI's §3d terms
-      in its license meet §3d for a free plug-in that ships no NDI binary;
-      and does the 30-minute trial timeout in NDI's documentation apply to
-      the standard SDK on macOS.
+    - [ ] Larry: before the release, download the current NDI SDK (§2b),
+      answering the form's purpose question as software or an app, and
+      refresh the plug-in's headers if they changed. Check the earlier
+      download's answer was not a hardware device or a cloud service
+      (PLUGINS.md, "What NDI's license asks", §3j).
+    - [ ] Optional: leave one NDI input and the NDI output running for an
+      hour on one Mac, to see the standard runtime pass 30 minutes. NDI's
+      documentation puts that timeout on Advanced SDK trials only.
     - [ ] The spike's open rows (PLUGINS.md, "NDI: spike findings, one
       Mac"): 9, and the remote halves of 1–5 and 7, need a second Mac
       sending NDI. Rows 2 and 10 are done (Decision 68).
@@ -297,9 +298,8 @@ are the checks still open from those, pointing at their records there.
       key (Decision 65).
     - [ ] Larry's calls on the input as built: whether standard definition
       video with no color information should be read as BT.601 rather than
-      BT.709, the HDR mapping (203-nit white, 1,000-nit peak),
-      premultiplying a source's alpha, and the plug-in's license giving
-      NDI's §3d terms in its own words.
+      BT.709, the HDR mapping (203-nit white, 1,000-nit peak), and
+      premultiplying a source's alpha.
     - [ ] With a second Mac: receive the NDI output there, and light the
       tally of a source it sends.
     - [ ] The release (work-list item 5, Decision 66): signing,

@@ -82,7 +82,8 @@ private struct FakeBundle: Sendable {
 
     /// A well-formed bundle declaring `id` against the given kit version.
     static func declaring(
-        _ id: String?, kitVersion: String? = "0.1.0", principal: FakePrincipal = .alpha, embedded: [String] = [],
+        _ id: String?, kitVersion: String? = PlugInKitVersion.current.description, principal: FakePrincipal = .alpha,
+        embedded: [String] = [],
         name: String? = nil, version: String? = nil
     ) -> FakeBundle {
         FakeBundle(
@@ -179,7 +180,7 @@ struct PlugInBundleLoaderTests {
         _ bundles: [String: FakeBundle],
         signatures: FakeSignatures = FakeSignatures(),
         taken: Set<PlugInID> = [],
-        kitVersion: PlugInKitVersion = PlugInKitVersion(major: 0, minor: 1, patch: 0),
+        kitVersion: PlugInKitVersion = .current,
         kitIsFramework: Bool = true
     ) async throws -> (scan: PlugInBundleScan, opener: FakeOpener) {
         let folder = try PlugInFolder(Array(bundles.keys))
@@ -965,7 +966,8 @@ struct PlugInBundleLoaderTests {
         let loader = PlugInBundleLoader(
             folders: [folder.url, URL.homeDirectory.appending(path: "Plug-ins")],
             kitVersion: PlugInKitVersion(major: 0, minor: 1, patch: 0), stateDirectory: folder.stateDirectory,
-            safeMode: .flag, opener: FakeOpener(["Alpha.tingraplugin": .declaring("com.example.alpha")]),
+            safeMode: .flag,
+            opener: FakeOpener(["Alpha.tingraplugin": .declaring("com.example.alpha", kitVersion: "0.1.0")]),
             signatures: FakeSignatures())
 
         let report = await PlugInLoader().activate([], thenBundlesFrom: loader, in: context(EventBus())).report

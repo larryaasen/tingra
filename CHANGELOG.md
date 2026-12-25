@@ -45,6 +45,7 @@
 - app: You can now make the shots larger or smaller with the size slider in the Shots panel's corner.
 - app: While Tingra starts, the window now says which project is opening instead of looking empty.
 - app: Fixed the main window opening at a smaller size after an update, which stacked its panels.
+- sdk: The plug-in kit is now 0.2.0, so an older Tingra refuses a plug-in built for it and says why.
 
 - engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
 - engine: Added the optional applications key to the project document.

@@ -20,8 +20,10 @@
 public struct PlugInKitVersion: Sendable, Hashable, Comparable, CustomStringConvertible {
     /// The kit version this build carries. Raised with every kit tag
     /// (`plugin-kit-<x.y.z>`); a bundle's Info.plist names the value its
-    /// SDK carried.
-    public static let current = PlugInKitVersion(major: 0, minor: 1, patch: 0)
+    /// SDK carried. 0.2.0 is the first published, since Tingra 0.2.0 shipped
+    /// a kit that called itself 0.1.0 without the additions for network
+    /// inputs, tally, and plug-in settings (PLUGINS.md, Decision 37).
+    public static let current = PlugInKitVersion(major: 0, minor: 2, patch: 0)
 
     /// Incremented for a change that breaks existing plug-ins.
     public let major: Int
