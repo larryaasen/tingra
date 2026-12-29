@@ -3,11 +3,16 @@
 # for every package and app. Tests use generators and mocks only — no camera,
 # microphone, or TCC authorization is needed on runners.
 #
-# Both test jobs also measure code coverage and upload it to Codecov as an
+# There are two jobs, one for the packages and one for the apps, because
+# xcode-27 runners are scarce: a job can wait longer for one than it runs, or
+# never get one. In each, a later check still runs after an earlier one does
+# not pass, so one run reports everything.
+#
+# Both jobs also measure code coverage and upload it to Codecov as an
 # lcov report, under the flags `packages` and `tingra-app`; .github/codecov.yml
-# breaks the first down by package. Secret: CODECOV_TOKEN, the repository upload token from
-# codecov.io. A pull request from a fork gets no secrets and uploads without a
-# token, which Codecov accepts for a public repository.
+# breaks the first down by package. Secret: CODECOV_TOKEN, the repository
+# upload token from codecov.io. A pull request from a fork gets no secrets and
+# uploads without a token, which Codecov accepts for a public repository.
 #
 # The toolchain is pinned to Xcode 27.2 (Swift 6.4.2), the toolchain floor. It
 # is on the `xcode-27` arm64 image (macOS 27), which also carries 27.0 and
@@ -71,28 +76,27 @@ on:
   # pre-release gate.
   workflow_call:
 
+# A newer push to a branch or pull request cancels its older run, which would
+# only hold runners. Any other event is a release calling this as its gate: it
+# gets a group of its own, so nothing cancels it.
+concurrency:
+  group: format-test-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
-  format:
-    name: Formatting
+  packages:
+    name: Formatting, build & test (packages)
     runs-on: xcode-27
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Check formatting
         run: scripts/check-format.sh
-
-  packages:
-    name: Build & test (packages)
-    runs-on: xcode-27
-    # Every package in turn on one runner: xcode-27 runners are scarce, and a
-    # job per package waited longer for one than it ran, or never got one.
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
       - name: Build & test every package (warning-clean)
+        if: ${{ !cancelled() }}
         # Finds the packages on disk, tests all of them even after one does
         # not pass, and writes one lcov report covering each one's Sources/.
         run: scripts/test-packages.sh --ci "$RUNNER_TEMP/coverage.lcov"
@@ -110,18 +114,18 @@ jobs:
           name: packages
           fail_ci_if_error: false
 
-  app:
-    name: Build & test (apps/tingra-app)
+  apps:
+    name: Build & test (apps)
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      # The app is an Xcode project, not an SPM package, so it builds with
+      # Tingra.app is an Xcode project, not an SPM package, so it builds with
       # xcodebuild rather than joining the packages job above. CODE_SIGNING_ALLOWED=NO
       # because runners hold no certificate for the project's team; the app's
       # entitlements and hardened runtime are exercised by the release
       # packaging job, not here.
-      - name: Build & test (warning-clean)
+      - name: Build & test Tingra.app (warning-clean)
         working-directory: apps/tingra-app
         run: |
           set -o pipefail
@@ -174,20 +178,13 @@ jobs:
           flags: tingra-app
           name: tingra-app
           fail_ci_if_error: false
-
-  cameras:
-    name: Build (apps/tingra-cameras)
-    runs-on: xcode-27
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
       # Tingra Cameras is its own Xcode project (docs/RELEASE.md, Decision
       # C12). It has no test target: the logic worth testing, its presets and
       # parameters, lives in TingraHost and is tested in the packages job. So
-      # this job only builds, unsigned for the reason the app job gives, and
-      # holds the build warning-clean so it stops relying on someone opening
-      # Xcode. The signed Release archive is release-cameras.yml's.
-      - name: Build (warning-clean)
+      # it is only built, unsigned for the reason given above, and held
+      # warning-clean so that does not rely on someone opening Xcode. The signed Release archive is release-cameras.yml's.
+      - name: Build Tingra Cameras (warning-clean)
+        if: ${{ !cancelled() }}
         working-directory: apps/tingra-cameras
         run: |
           set -o pipefail
@@ -195,10 +192,10 @@ jobs:
             -project tingra-cameras.xcodeproj \
             -scheme tingra-cameras \
             -destination 'platform=macOS,arch=arm64' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -derivedDataPath "$RUNNER_TEMP/CamerasDerivedData" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/cameras-build.log"
-          # Warning-clean, with the app
-          # job's exclusions that apply here: package checkouts under
+          # Warning-clean, with Tingra.app's
+          # exclusions that apply here: package checkouts under
           # SourcePackages, and appintentsmetadataprocessor's note that the
           # app declares no App Intents.
           if grep "warning:" "$RUNNER_TEMP/cameras-build.log" \

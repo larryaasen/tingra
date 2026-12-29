@@ -54,7 +54,7 @@ tingra-cameras/                    # App source folder (synchronized root group)
 | Package for release | `../../scripts/release-app-package.sh --app cameras` (unsigned without `TINGRA_SIGN_ID`; see docs/RELEASE.md, "Releasing Tingra Cameras") |
 | Cut a release | `../../scripts/release-cameras.sh` (`--dry-run` to rehearse), or Actions → Release Tingra Cameras |
 
-Run from `apps/tingra-cameras/`. The app also opens and runs directly from Xcode (⌘R). CI builds it unsigned and warning-clean in `format-test.yml`'s `cameras` job.
+Run from `apps/tingra-cameras/`. The app also opens and runs directly from Xcode (⌘R). CI builds it unsigned and warning-clean in `format-test.yml`'s `apps` job.
 
 ## SwiftUI & UI Design
 - Use SwiftUI for all UI. Build the two-column layout with `NavigationSplitView` and standard controls (`List`, `Section`, `Label`).
