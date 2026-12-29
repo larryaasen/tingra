@@ -87,7 +87,7 @@ Start every Swift source file with this header. `<ModuleName>` is the containing
 |--------|---------|
 | Build a library package | `cd packages/<PackageName> && swift build` (e.g. `packages/TingraHost`) |
 | Test a library package | `cd packages/<PackageName> && swift test` |
-| Test every package | `scripts/test-packages.sh` (`swift test` in each package with tests and in `apps/tingra-cli`; name packages, e.g. `TingraHost tingra-cli`, to run only those; not the app) |
+| Test every package | `scripts/test-packages.sh` (`swift test` in each package with tests and in `apps/tingra-cli`; name packages, e.g. `TingraHost tingra-cli`, to run only those; not the app; `--ci <lcov file>` runs them as CI does, warning-clean and with coverage) |
 | Build/test the CLI | `cd apps/tingra-cli && swift build` / `swift test` |
 | Run the CLI locally | `cd apps/tingra-cli && swift run tingra-cli <subcommand> [options]` (see [CLI.md](docs/CLI.md)); a `swift build` CLI carries the kits as dylibs and cannot load a plug-in bundle — `scripts/release-cli-package.sh` without credentials stages one that can, in `dist/tingra-cli/` |
 | Build the app | `cd apps/tingra-app && xcodebuild build -project tingra-app.xcodeproj -scheme tingra-app -destination 'platform=macOS,arch=arm64'` (add `CODE_SIGNING_ALLOWED=NO` if you have no `Local.xcconfig` — see Signing in [apps/AGENTS.md](apps/AGENTS.md)) |

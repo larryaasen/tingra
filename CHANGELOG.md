@@ -75,6 +75,7 @@
 - engine: Fixed a movie playback test that waited forever when a slow runner dropped a frame.
 - app: A sidebar row's tap event now says if it came from a click, Space, or an assistive technology.
 - engine: Added attributions to PlugInLoadReport entries, and PlugIn.shownAttributions to TingraHost.
+- repo: CI now builds and tests every package in one job, so a run needs 4 xcode-27 runners, not 21.
 
 # 0.2.1 11/25/2026
 

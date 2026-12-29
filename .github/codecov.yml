@@ -1,6 +1,8 @@
 # Codecov settings for the coverage format-test.yml uploads: one lcov report
-# per package or app, each under a flag named for it (TingraHost, tingra-cli,
-# tingra-app, ...), limited to that target's own sources.
+# for every package and tingra-cli, under the flag `packages`, and one for
+# Tingra.app, under `tingra-app`. Each is limited to its targets' own sources.
+# The components below break the coverage down by package and app, by path; a
+# new package needs an entry here to get a figure of its own.
 #
 # Coverage is informational: PRs must pass formatting, build, and unit tests
 # before merge, and coverage is not one of the
@@ -15,11 +17,96 @@ coverage:
       default:
         informational: true
 
-# A flag missing from a commit, because that package's job did not finish,
-# keeps its last report instead of reading as zero.
+# A flag missing from a commit, because its job did not pass, keeps its last
+# report instead of reading as zero. Only these two flags do: the older
+# per-package flags are no longer uploaded, and must not be carried forward.
 flag_management:
   default_rules:
-    carryforward: true
+    carryforward: false
+  individual_flags:
+    - name: packages
+      carryforward: true
+    - name: tingra-app
+      carryforward: true
+
+component_management:
+  individual_components:
+    - component_id: TingraAppPlugInKit
+      name: TingraAppPlugInKit
+      paths:
+        - packages/TingraAppPlugInKit/**
+    - component_id: TingraApplicationAudio
+      name: TingraApplicationAudio
+      paths:
+        - packages/TingraApplicationAudio/**
+    - component_id: TingraAudio
+      name: TingraAudio
+      paths:
+        - packages/TingraAudio/**
+    - component_id: TingraCapturePlugIns
+      name: TingraCapturePlugIns
+      paths:
+        - packages/TingraCapturePlugIns/**
+    - component_id: TingraComposition
+      name: TingraComposition
+      paths:
+        - packages/TingraComposition/**
+    - component_id: TingraEffectPlugIns
+      name: TingraEffectPlugIns
+      paths:
+        - packages/TingraEffectPlugIns/**
+    - component_id: TingraEventBus
+      name: TingraEventBus
+      paths:
+        - packages/TingraEventBus/**
+    - component_id: TingraGeneratorPlugIns
+      name: TingraGeneratorPlugIns
+      paths:
+        - packages/TingraGeneratorPlugIns/**
+    - component_id: TingraHost
+      name: TingraHost
+      paths:
+        - packages/TingraHost/**
+    - component_id: TingraJSONRPC
+      name: TingraJSONRPC
+      paths:
+        - packages/TingraJSONRPC/**
+    - component_id: TingraMCP
+      name: TingraMCP
+      paths:
+        - packages/TingraMCP/**
+    - component_id: TingraMediaPlugIns
+      name: TingraMediaPlugIns
+      paths:
+        - packages/TingraMediaPlugIns/**
+    - component_id: TingraMonitorPlugIns
+      name: TingraMonitorPlugIns
+      paths:
+        - packages/TingraMonitorPlugIns/**
+    - component_id: TingraOutputPlugIns
+      name: TingraOutputPlugIns
+      paths:
+        - packages/TingraOutputPlugIns/**
+    - component_id: TingraPlugInKit
+      name: TingraPlugInKit
+      paths:
+        - packages/TingraPlugInKit/**
+    - component_id: TingraRecordingPlugIns
+      name: TingraRecordingPlugIns
+      paths:
+        - packages/TingraRecordingPlugIns/**
+    - component_id: TingraUVC
+      name: TingraUVC
+      paths:
+        - packages/TingraUVC/**
+    - component_id: tingra-cli
+      name: tingra-cli
+      paths:
+        - apps/tingra-cli/**
+    - component_id: tingra-app
+      name: tingra-app
+      paths:
+        - apps/tingra-app/**
 
 comment:
   layout: "condensed_header, condensed_files, condensed_footer"
