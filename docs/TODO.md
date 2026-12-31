@@ -262,12 +262,6 @@ are the checks still open from those, pointing at their records there.
           workflow.
         - [ ] Larry: watch the first Format & Test run on the `xcode-27`
           image, which GitHub still marks as a preview.
-        - [ ] Larry: create the public `larryaasen/tingra-plug-in-sdk`
-          (empty is fine) and extend `TINGRA_RELEASE_TOKEN` to it.
-        - [ ] Larry: the first publish, at kit 0.2.0, through Actions → Release
-          TingraPlugInSDK (Xcode 27.2 since 2026-11-07, the same as a
-          local build here; the runner's 27.2 was the release candidate
-          when pinned, so check `xcodebuild -version` in the run's log).
   - [ ] **NDI as an external plug-in bundle**, Tingra Network Video, in its
     own repo (`larryaasen/tingra-network-video`): an NDI input and an NDI
     output, over NDI's own runtime. *Designed 2026-12-07 as Decisions 58–66,

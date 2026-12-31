@@ -1,8 +1,6 @@
 # Next
 
 - Added CHANGELOG.md to this project.
-- sdk: Added the application input kind, for an application's sound captured as an audio input.
-- sdk: Added the monitor overlay seam, so a plug-in can draw on any monitor for the operator alone.
 - app: You can now take a shot to program with one click by setting Shot Click to Take to Program.
 - app: Tally borders are now 1 point wide everywhere, and you can change their width from the View menu.
 - app: You can now hide the shot bank or the mixer from the View menu.
@@ -19,9 +17,6 @@
 - app: The Shots panel now wraps your shots onto more rows when it is too narrow, so none is cut off.
 - app: You can now stack panels in a row, like Shots over Layers beside the Mixer in the Tall Mixer layout.
 - app: Tingra has a new icon, a silver T-bar on blue, like the transition lever on a video switcher.
-- sdk: You can now register a network input, a feed found on the local network such as an NDI source.
-- sdk: You can now light an input's own tally lamp from a plug-in, through Input.setTally.
-- sdk: You can now report a streaming output's connected receivers, and say it counts no bytes sent.
 - cli: You can now list network feeds, such as NDI sources, with devices --type network and devices_list.
 - cli: You can now stream or probe to any destination scheme a loaded output plug-in serves, such as ndi.
 - app: You can now stage NDI sources a plug-in finds from the new Network section and Add Shot submenu.
@@ -34,9 +29,7 @@
 - app: The mixer's Add Channel menu now lists applications under Audio Inputs, as the sidebar does.
 - app: Fixed the program looking brighter than its inputs in streams, recordings, monitors, and snapshots.
 - app: Fixed the picture jumping brighter as a fade to black begins.
-- sdk: You can now give a plug-in settings of its own, and Tingra.app draws a pane for them.
 - app: You can now change a loaded plug-in's own settings in Settings > Plug-in Settings, saved on this Mac.
-- sdk: Fixed sound handed to an output plug-in claiming to last hundreds of times its real length.
 - app: Each shot's shortcut now comes before its name in the Shots panel, so a long name never hides it.
 - app: Fixed mixer channels having different heights, so their faders, meters, and mutes line up.
 - app: You can now hide the preview monitor from the View menu, for a larger program monitor.
@@ -45,8 +38,6 @@
 - app: You can now make the shots larger or smaller with the size slider in the Shots panel's corner.
 - app: While Tingra starts, the window now says which project is opening instead of looking empty.
 - app: Fixed the main window opening at a smaller size after an update, which stacked its panels.
-- sdk: The plug-in kit is now 0.2.0, so an older Tingra refuses a plug-in built for it and says why.
-- sdk: You can now give a plug-in attributions, such as a trademark line, and Tingra shows them.
 - app: A plug-in's attributions, such as a trademark line and its link, now show in its settings pane.
 - cli: The plug-ins listing now shows each plug-in's attributions, as attributions under --json.
 
@@ -76,6 +67,18 @@
 - app: A sidebar row's tap event now says if it came from a click, Space, or an assistive technology.
 - engine: Added attributions to PlugInLoadReport entries, and PlugIn.shownAttributions to TingraHost.
 - repo: CI now checks every package in one job and both apps in another, needing 2 xcode-27 runners, not 21.
+
+# 0.2.0 12/31/2026
+
+- sdk: Added the application input kind, for an application's sound captured as an audio input.
+- sdk: Added the monitor overlay seam, so a plug-in can draw on any monitor for the operator alone.
+- sdk: You can now register a network input, a feed found on the local network such as an NDI source.
+- sdk: You can now light an input's own tally lamp from a plug-in, through Input.setTally.
+- sdk: You can now report a streaming output's connected receivers, and say it counts no bytes sent.
+- sdk: You can now give a plug-in settings of its own, and Tingra.app draws a pane for them.
+- sdk: Fixed sound handed to an output plug-in claiming to last hundreds of times its real length.
+- sdk: The plug-in kit is now 0.2.0, so an older Tingra refuses a plug-in built for it and says why.
+- sdk: You can now give a plug-in attributions, such as a trademark line, and Tingra shows them.
 
 # 0.2.1 11/25/2026
 
