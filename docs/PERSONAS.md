@@ -1,20 +1,20 @@
 # Tingra: Who Streams, and What They Need
 
-**Status: first draft, 2026-11-11.** A working list for checking the feature
-set against the people who would use it. Each persona below says who they are,
-what they set up, and what they need, with Tingra's answer today. The status
-of each need comes from the docs as they stand (README.md, ARCHITECTURE.md,
-TODO.md, DONE.md, CLI.md, MCP.md, DESTINATIONS.md, UVC.md, PLUGINS.md); a need
-with no record in them counts as missing.
+**Status: first draft 2026-11-11, reviewed against the code and docs
+2026-12-31.** A working list for checking the feature set against the people
+who would use it. Each persona below says who they are, what they set up, and
+what they need, with Tingra's answer today. The status of each need comes from
+the docs as they stand (README.md, ARCHITECTURE.md, TODO.md, CHANGELOG.md,
+CLI.md, MCP.md, DESTINATIONS.md, UVC.md, PLUGINS.md); a need with no record in
+them counts as missing.
 
-**The order is how easy each persona is to make successful.** The persona
-Tingra already serves comes first, then those the app's release alone would
-serve, then the rest by the size of the work still between them and success.
-Each persona's section opens with a **To succeed** line naming that work. One
+**The order is how easy each persona is to make successful.** Those Tingra
+already serves come first, then the rest by the size of the work still between
+them and success; neighbors of a similar size are in no strict order. Each
+persona's section opens with a **To succeed** line naming that work. One
 persona is placed by decision rather than by size: the plug-in developer (12)
-needs no new feature, only the SDK's first publish, and that step is set
-after the eleven personas above it. The sizes are estimates read from the
-architecture, not measured:
+can build engine plug-ins today, but stays after the eleven personas above it.
+The sizes are estimates read from the architecture, not measured:
 
 - **S** — a plug-in or a setting on a seam that already exists, such as one
   more effect or media provider.
@@ -25,65 +25,63 @@ architecture, not measured:
 - **XL** — waits on something outside Tingra's control, or on a design
   decision not yet made.
 
-**One step comes before all of this.** `Tingra.app` has not shipped. Today a
-user can install `tingra-cli` and Tingra Cameras with Homebrew, and the CLI
-streams one camera and one microphone, with no shots and no compositing. Every
-persona except 1 and 5 needs the app, and so do plug-in developers building for
-the app tier (12); for them every ✅ below means
-"built in the app, waiting on its release" (TODO.md, "Release Tingra.app").
-The sizes leave the release out, since every one of them shares it.
+**What a user can install today.** Tingra.app and `tingra-cli` are at 0.3.0,
+released 2026-12-31, and Tingra Cameras is at 0.2.1. All three install with
+Homebrew. The CLI streams one camera and one microphone, with no shots and no
+compositing, so every persona except 1 and 5 needs the app.
 
 **Key:** ✅ has it · 🟡 has part of it, or a workaround · ❌ missing.
-"Planned" means TODO.md or a design record already tracks it.
+"Planned" means TODO.md or a design record already tracks it. "NDI plug-in"
+means Tingra Network Video, which is built but not released.
 
 ## At a glance
 
 | # | Persona | Fit today | To succeed | Size |
 |---|---|---|---|---|
 | 1 | Automation and agent operator | Strong without the app, and where Tingra stands apart | Nothing, without the app; driving the app needs an agent connection to it | — / XL |
-| 2 | Solo talker | Strong | Ship the app | — |
-| 3 | Recorder | Strong in the app | Ship the app; a CLI `record` command | S |
-| 4 | Screen streamer | Strong, until the Mac's own sound is needed | Ship the app; system and app audio for some | — / M |
+| 2 | Solo talker | Strong | Nothing | — |
+| 3 | Recorder | Strong in the app | Nothing in the app; a CLI `record` command | — / S |
+| 4 | Screen streamer | Strong | Nothing | — |
 | 5 | Set-and-forget camera | Good for someone at home in a terminal | Reconnect without a limit, start at login | S, M |
-| 6 | Audio show | Weak | Ducking; a limiter on the whole mix | M, M |
+| 6 | Audio show | Fair | Ducking; a limiter on the whole mix | M, M |
 | 7 | Fitness or yoga instructor | Weak | Flip, ducking | S, M |
 | 8 | Musician | Fair | Channel choice, sync offset | M, M |
-| 9 | Avatar streamer | Unknown | Check window transparency, or a chroma key | S or M |
-| 10 | Reaction or watch-along streamer | Weak | System and app audio, ducking, clips that pause | M, M, M |
+| 9 | Avatar streamer | Likely fair, once checked | Check window transparency, or a chroma key | S or M |
+| 10 | Reaction or watch-along streamer | Fair | Ducking, clips that pause | M, M |
 | 11 | Video podcaster | Fair | EQ and noise removal, automixer, a track per mic, sync offset | S to L |
-| 12 | Plug-in developer | Strong design | Publish the SDK; app-tier plug-ins also need the app | — |
-| 13 | Teacher or presenter | Good, with two big holes | System and app audio, virtual camera, captions | M, L, L |
+| 12 | Plug-in developer | Strong for the engine, closed for the app | Nothing for host-tier plug-ins; a published kit and outside extensions for app-tier ones | — / M |
+| 13 | Teacher or presenter | Good, with two big holes | Virtual camera, captions | L, L |
 | 14 | Live seller | Weak to fair | Live titles, a web page input | L, L |
 | 15 | Worship or community volunteer team | Fair | Lyric titles, macros, a scheduled start | L, L, M |
-| 16 | Game streamer | Weak | Mac sound, chroma key, hotkeys, overlays, a web page input | M to L, many |
+| 16 | Game streamer | Weak to fair | Chroma key, hotkeys, overlays, a web page input | M to L, many |
 | 17 | Public meetings | Fair to weak | Automixer, captions, chapter marks | M, L, M |
 | 18 | Company webinar or all-hands producer | Fair | Remote speakers, captions, branding | XL, L, M |
-| 19 | Live event producer | Fair on switching, weak for a crew | ISO recording, replay, NDI output, tally | Several L |
+| 19 | Live event producer | Fair on switching, weak for a crew | ISO recording, replay, the NDI plug-in's release | Several L |
 | 20 | Two-person team: talent and remote producer | Weak | A design decision, then remote control | XL |
 
 ## What the order shows
 
-Five personas need no new feature. Four of them lead the list: the
-**automation operator** (1) succeeds today, and the **solo talker** (2),
-**recorder** (3), and **screen streamer** (4) succeed the day the app ships.
-Those four share a shape: one or two video inputs, a voice from a microphone,
-no sound from the Mac itself, and no web graphics. The fifth is the
-**plug-in developer** (12), who succeeds the day the SDK is published for
-host-tier plug-ins, and the day the app ships for app-tier ones; publishing
-is placed later by decision, so that persona sits lower than its size.
+Five personas need no new feature. Four of them lead the list and succeed
+today: the **automation operator** (1), the **solo talker** (2), the
+**recorder** (3), and the **screen streamer** (4). Those four share a shape:
+one or two video inputs, a voice from a microphone, and no web graphics. The
+fifth is the **plug-in developer** (12), for host-tier plug-ins: the SDK is
+published, and Tingra 0.3.0 loads what is built with it. App-tier plug-ins are
+still closed to anyone outside this repo. That persona is placed later by
+decision, so it sits lower than its size.
 
-The next five (5 to 9) are each a few small pieces away, and most of those
-pieces are plug-ins or settings on seams that already exist: a flip effect
-and reconnecting without a limit (the dynamics effects, audio files as a
-media provider, the time generators, and the app's codec and audio bit rate
-settings were the first built). The larger pieces among them, each M, are
-ducking, sync offset, channel choice, an effect chain on the master, and
-starting at login. That makes them the cheapest personas to win next.
+The next six (5 to 10) are each a few small or medium pieces away. Two of the
+pieces are S, a flip effect and reconnecting without a limit, and one is only a
+check, whether a captured window keeps its transparency. The rest are each M:
+ducking, which three of the six want (6, 7, 10), clips that pause, sync
+offset, channel choice, an effect chain on the master, and starting at login.
+That makes these the cheapest personas to win next, and ducking the piece that
+moves the most of them.
 
-From 10 down, every persona but the plug-in developer needs at least one M
-or L feature, and the same
-few recur: system and app audio, titles and overlays, captions, and a web page
-input. Building those in that order would move most of the list at once.
+From 11 down, every persona but the plug-in developer needs at least one L or
+XL feature, and the same few recur: title templates, a web page input,
+captions, and macros. Building those four would move most of the rest of the
+list.
 
 ## 1. Automation and agent operator
 
@@ -100,7 +98,7 @@ daemon, which streams one camera; it cannot reach the app's shots.
 | Stable machine-readable output | ✅ | `--json` events and exit codes as a contract |
 | Reconnect on its own | 🟡 | RTMP yes; SRT drops go unseen |
 | Run as a background service | ✅ | `serve`, started by launchd on demand |
-| Let an AI agent drive it | ✅ | MCP server: stream, record, destinations, devices |
+| Let an AI agent drive it | ✅ | MCP server: stream, record with or without a destination, destinations, devices |
 | Find a destination by name | ✅ | `destinations_list`, operator-wide store |
 | Drive the app's shots from an agent | ❌ | The app's `shot_take`, `preview_set`, and `program_*` tools answer only app-tier plug-ins over XPC (PLUGINS.md, Decision 14); an agent through `tingra-cli mcp` reaches the daemon, which has no shots |
 | Shots and compositing without the app | ❌ | The CLI has no compositor; display, window, and shots are app-only |
@@ -114,7 +112,7 @@ Talks to camera: a weekly update, a coach's Q&A, a chat stream. One camera, one
 microphone, one service. Wants to press one button and be live, and to trust
 that nothing will go wrong.
 
-**To succeed:** ship the app. **Size:** none beyond the release.
+**To succeed:** nothing; the app does this today. A simpler first run would help most. **Size:** none.
 
 | Need | Status | Notes |
 |---|---|---|
@@ -124,7 +122,8 @@ that nothing will go wrong.
 | Keep the stream key safe | ✅ | Keychain storage; keys never reach a log |
 | One clear Go Live control and on-air state | ✅ | Start Streaming (⌘G), the status bar |
 | Keep a copy of the show | ✅ | Local recording, separate from streaming |
-| Fix the webcam's picture (exposure, white balance, focus) | 🟡 | In Tingra Cameras; not yet in the main app (TODO.md, UVC) |
+| Fix the webcam's picture (exposure, white balance, focus) | ✅ | For a USB camera that offers controls: Input Settings on the camera's layer, or Tingra Cameras. Not yet checked against a camera in the running app (TODO.md) |
+| Come back after a network drop | 🟡 | Three attempts per destination, with no setting to change it; SRT drops go unseen |
 | Blur or replace the background without a green screen | 🟡 | Only macOS's own camera effects; nothing in Tingra |
 | Come back after a crash | ✅ | Resume Stream offer after a crash while live |
 | A simple first run | 🟡 | The app opens as a full switcher; no simple mode or setup guide on record |
@@ -135,13 +134,13 @@ Never goes live. Makes a talking-head update, a screen walkthrough for a
 teammate, a lesson to upload later. Wants to press Record, press Stop, and
 find the file.
 
-**To succeed:** ship the app; for CLI users, a `record` command that needs no `--url`. **Size:** S.
+**To succeed:** nothing in the app; for CLI users, a `record` command that needs no `--url`. **Size:** none, or S.
 
 | Need | Status | Notes |
 |---|---|---|
-| Record without streaming | 🟡 | Yes in the app; `tingra-cli` cannot, since `stream` needs a `--url` |
+| Record without streaming | 🟡 | Yes in the app, and for an agent through the daemon; not as a command, since `tingra-cli stream` needs a `--url` |
 | Camera, screen, or both in one picture | ✅ | Shots and layers in the app |
-| Choose `.mov` or `.mp4` | ✅ | |
+| Choose `.mov` or `.mp4` | ✅ | The Recording pane; the file's extension in the CLI |
 | Find the take afterwards | ✅ | The Library's Recordings tab: Quick Look, Reveal in Finder |
 | Warn before the disk fills | ✅ | A free-space check before recording starts |
 | Keep the file if Tingra quits | 🟡 | The file is written in fragments, so a take survives a force quit; a few dropped frames are still under study (TODO.md) |
@@ -156,7 +155,7 @@ Codes live, draws, edits a photo, plays chess online, walks through a
 spreadsheet. The screen or one app's window is the picture; a voice explains
 it; a small face cam is optional.
 
-**To succeed:** ship the app, for anyone who needs no sound from the Mac. Those who do wait on system and app audio. **Size:** none, then M.
+**To succeed:** nothing; the app does this today, an application's sound included. Global hotkeys and chat on screen would help most. **Size:** none.
 
 | Need | Status | Notes |
 |---|---|---|
@@ -164,8 +163,8 @@ it; a small face cam is optional.
 | A voice from a mic | ✅ | |
 | A small face cam in a corner | ✅ | Layers, Crop, Frame |
 | Text sharp enough to read | ✅ | Program format up to 4K; the bit rate rises with the size |
-| The Mac's or an app's sound (a build's alert, a video, a game) | ❌ | No system or app audio input |
-| Hide alerts and private windows from the picture | 🟡 | Window capture hides them; a whole-display capture shows them |
+| An app's sound (a build's alert, a video, a game) | ✅ | Add Application… puts one app's sound on its own strip. Safari and other WebKit apps cannot be captured (ARCHITECTURE.md, "Application audio"), and there is no input for the whole Mac's sound |
+| Hide alerts and private windows from the picture | 🟡 | Window capture hides them; a whole-display capture shows them, with no way to leave a window out |
 | Viewers' chat on screen | ❌ | No web page input |
 | A "be right back" shot | ✅ | Shots, with an image or text layer |
 | Switch shots while another app has focus | ❌ | No global hotkeys |
@@ -186,7 +185,7 @@ all.
 | Reconnect after a network drop | 🟡 | `--reconnect <n>` per destination; a count, not "forever", and SRT drops go unseen |
 | Start on its own at login or after a power cut | ❌ | Nothing starts `stream` at login; the owner would write their own launchd job |
 | Set it up without a terminal | ❌ | The app streams, but has no unattended mode or start at launch |
-| Recover when the camera is unplugged and plugged back in | 🟡 | Device events are reported; recovery of a running CLI stream is not on record |
+| Recover when the camera is unplugged and plugged back in | ❌ | The unplug and the return are reported as events, but nothing in a running CLI stream starts the camera again |
 | Check health from afar | 🟡 | `--json` stats and `--log-file`; nothing pushes a notice when it stops |
 | A date and time stamp on the picture | 🟡 | In the app, the time stamp generator is a layer over the camera; `tingra-cli stream` does no compositing, so there `--video-generator time-stamp` replaces the camera |
 | Low power, cool Mac | ✅ | Hardware compression, GPU-resident frames |
@@ -206,7 +205,7 @@ a logo, or black.
 | Several mics on faders | ✅ | The console mixer |
 | Play music files (MP3, AAC, WAV) | ✅ | An audio file is a media input with its own channel strip; it loops while its strip is unmuted |
 | A playlist, or play a clip on a button press | ❌ | A file loops from the moment it starts — a video when staged, an audio file when unmuted; once-only play is a planned slice |
-| Music from a music app on the Mac | ❌ | No system or app audio input |
+| Music from a music app on the Mac | ✅ | The app's sound on its own strip, taken off the speakers while it is in the mix |
 | A limiter so the stream never clips | 🟡 | A limiter effect on each strip, before its fader. Nothing limits the program mix, so several loud strips can still add up past full scale; that needs an effect chain on the master, which is not built |
 | Talk over the music (ducking) | ❌ | Not on record |
 | A higher audio bit rate | ✅ | An Audio Bit Rate setting, up to 320 kbps, for the stream and for the recording; `--audio-bitrate` in the CLI |
@@ -222,13 +221,13 @@ inside a video call. Moves the whole time, so cannot reach the keyboard.
 | Need | Status | Notes |
 |---|---|---|
 | A wide camera and a wireless mic | ✅ | Any camera and any audio input |
-| Flip the picture left to right, so "raise your right arm" matches | ❌ | No flip effect; Crop, Frame, Blur, and Color Adjust only |
+| Flip the picture left to right, so "raise your right arm" matches | ❌ | Flip Horizontal is a monitor overlay, which only the operator sees; no flip effect for viewers |
 | Music under the voice | 🟡 | An audio file plays on its own channel strip, looping; no playlist, and no play-once or pause |
 | Music that dips when the instructor speaks (ducking) | ❌ | Not on record |
 | An interval or session timer on screen | ✅ | The timer and countdown generators as layers over the camera; an interval is one length that repeats, with no separate work and rest lengths, and starting or resetting is a click in Input Settings |
 | Teach inside a video call | ❌ | No virtual camera output |
 | Stream to a private server | ✅ | A custom RTMP(S) or SRT destination |
-| Switch shots without touching the Mac | ❌ | No global hotkeys, pedal, or control surface; an app-tier plug-in could call the shot tools, but no agent can reach the app yet |
+| Switch shots without touching the Mac | ❌ | No global hotkeys, pedal, or control surface; an app-tier plug-in could call the shot tools, but outside authors cannot ship one yet (persona 12), and no agent can reach the app |
 | Record the class for members who missed it | ✅ | Local recording |
 
 ## 8. Musician
@@ -258,15 +257,15 @@ the camera and draws the character; the streamer puts the character over a
 game, a backdrop, or a chat shot. Otherwise needs what the game streamer (16)
 needs.
 
-**To succeed:** check whether window capture keeps transparency; if not, a chroma key. Avatars over a game also need system and app audio. **Size:** S, or M.
+**To succeed:** check that window capture keeps transparency with a real avatar app; if not, a chroma key. **Size:** S, or M.
 
 | Need | Status | Notes |
 |---|---|---|
 | Capture the avatar app's window | ✅ | Window capture |
-| Keep the window's transparency, so only the character shows | 🟡 | Not on record; needs checking in the code |
+| Keep the window's transparency, so only the character shows | 🟡 | Should work: windows are captured with an alpha channel, and layers are drawn over one another by it. Not tried with an avatar app |
 | Green screen, for avatar apps that draw on a flat color | ❌ | No keying effect |
 | A voice changer that appears as a mic | 🟡 | Likely works, since a virtual audio device macOS lists as an input appears as one; not checked |
-| Game and app sound | ❌ | No system or app audio input |
+| Game and app sound | ✅ | Each app's sound on its own strip |
 | Alerts, chat, and global hotkeys | ❌ | As for the game streamer |
 
 ## 10. Reaction or watch-along streamer
@@ -274,12 +273,13 @@ needs.
 Watches a trailer, a match, a video, or a web page with viewers and talks over
 it, face in a corner. The clip's sound is half the show.
 
-**To succeed:** system and app audio, ducking, and clips that pause. **Size:** M, M, M.
+**To succeed:** ducking, and clips that pause. **Size:** M, M.
 
 | Need | Status | Notes |
 |---|---|---|
 | Capture the browser or player window | ✅ | Window capture |
-| The clip's sound | ❌ | No system or app audio input: without it there is no show |
+| The clip's sound | 🟡 | The player's or browser's sound on its own strip, but not Safari's: its sound comes from a process all WebKit apps share, so the streamer must use another browser |
+| Hear the clip while its sound is captured | ✅ | Captured sound leaves the speakers; the audio monitor plays the mix, or a setting on the strip leaves the app audible |
 | Play a downloaded video with its sound | ✅ | Video file input with its own strip |
 | The clip's sound dips when the streamer talks | ❌ | No ducking |
 | Pause or restart the clip on air | ❌ | Not on record; play once, hold, and restart on take are planned slices |
@@ -300,7 +300,7 @@ a guest who calls in. Cares most about sound, and edits the recording after.
 | Headphone mix for the operator | ✅ | The monitor path to a chosen output device |
 | Clean up voices: compressor, limiter, gate, EQ, noise removal | 🟡 | Gate, compressor, and limiter effects on each strip, beside gain, high-pass, and low-pass; not yet judged by ear. No EQ and no noise removal |
 | Turn down the mics nobody is speaking into (automixer) | ❌ | Not on record |
-| Listen to one mic alone (solo) | ❌ | Planned: solo as pre-fade listen |
+| Listen to one mic alone (solo) | ✅ | Solo on each strip, before its fader, heard only on the monitor |
 | Line up sound with slow cameras (sync offset) | ❌ | Planned: designed in CLOCK.md, not built |
 | Sound that follows the shot | 🟡 | Audio follows video works for a video file's or a network feed's sound; it keys on the strip's own input, so turned on for a mic it silences it. Tying a mic to its host's camera is a planned slice |
 | Cut to whoever is talking, on its own | ❌ | Not on record |
@@ -312,20 +312,21 @@ a guest who calls in. Cares most about sound, and edits the recording after.
 
 ## 12. Plug-in developer
 
-Builds what Tingra does not: an NDI input, a new streaming protocol, an effect,
-a rundown pane, a chat panel. Needs a stable API and a way to reach users.
+Builds what Tingra does not: a network camera input, a new streaming protocol,
+an effect, a rundown pane, a chat panel. Needs a stable API and a way to reach
+users.
 
-**To succeed:** publish the SDK, a step for Larry with no code to write; that serves host-tier plug-ins (inputs, effects, outputs, tools). App-tier plug-ins (panes, windows, status items, the app's meters and video) also need the app to ship. **Size:** none.
+**To succeed:** nothing for host-tier plug-ins (inputs, effects, outputs, tools), which build against the published SDK and load in Tingra 0.3.0 and later. App-tier plug-ins (panes, windows, status items, the app's meters and video) need two things: a published `TingraAppPlugInKit`, which the SDK does not carry, and an app that finds extensions outside its own bundle (PLUGINS.md, "Phase 3"). **Size:** none, then M.
 
 | Need | Status | Notes |
 |---|---|---|
 | A stable, versioned API | 🟡 | SemVer and Library Evolution; 0.x until NDI, then 1.0 |
-| A binary SDK to build against | 🟡 | Built; the first public publish waits on Larry (TODO.md) |
-| Add inputs, effects, outputs, and MCP tools | ✅ | Host-tier `*.tingraplugin` bundles |
-| Add panes, windows, commands, and status items | ✅ | App-tier ExtensionKit plug-ins |
-| Read the app's meters and video | ✅ | `tingra/meters`, `tingra/frame` |
-| Store secrets and data | ✅ | Plug-in secrets in the Keychain, project and app storage |
-| Settings drawn for you | ✅ | Declared `Parameter`s become a native settings pane |
+| A binary SDK to build against | 🟡 | Host tier: `TingraPlugInSDK` 0.2.0, a Swift package in the public `larryaasen/tingra-plug-in-sdk`. App tier: none |
+| Add inputs, effects, outputs, and MCP tools | ✅ | Host-tier `*.tingraplugin` bundles; those built with SDK 0.2.0 need Tingra 0.3.0 or later |
+| Add panes, windows, commands, and status items | 🟡 | Built as app-tier ExtensionKit plug-ins, but the app loads only those embedded in it |
+| Read the app's meters and video | 🟡 | Built as `tingra/meters` and `tingra/frame`, for app-tier plug-ins only |
+| Store secrets and data | 🟡 | Keychain secrets, and project and app storage, for app-tier plug-ins; host-tier ones have no secrets of their own |
+| Settings drawn for you | ✅ | Declared `Parameter`s become native controls, and a plug-in's own settings get a pane in Settings > Plug-in Settings |
 | Safe when a plug-in crashes | 🟡 | App-tier plug-ins run out of process, so a crash spares the app. Host-tier bundles run in process, so a crash takes Tingra and a live stream down; the load-crash guard and safe mode only help the next launch |
 | A worked example | ✅ | The Notes plug-in, the fixture plug-in |
 | A place to list and share plug-ins | ❌ | Planned: the plug-in gallery, proposed |
@@ -336,16 +337,16 @@ Teaches a class, runs a webinar, or makes software tutorials. Shows a screen or
 one window with their face in a corner, flips between slides, a demo, and a
 full-face shot, and often records for later rather than going live.
 
-**To succeed:** system and app audio, then virtual camera output and captions. **Size:** M, L, L.
+**To succeed:** virtual camera output and captions. **Size:** L, L.
 
 | Need | Status | Notes |
 |---|---|---|
 | Capture a display or one window | ✅ | ScreenCaptureKit display and window inputs |
 | Face in a corner, rounded, cropped | ✅ | Layers, the Frame and Crop effects |
-| Flip between slides, demo, and face | ✅ | Shots, ⌘1–⌘9, Take on Return |
+| Flip between slides, demo, and face | ✅ | Shots, ⌘1–⌘9, Take on ⌘↩, or a take with one click |
 | Slides, images, and text as inputs | ✅ | Media plug-in: images, video files, text, Markdown |
 | Play a video file with its sound | ✅ | Video file input with its own channel strip |
-| Hear the Mac's or an app's sound (a demo clip, a web page) | ❌ | No system or app audio input; a loopback audio device seen as a mic is the only way |
+| An app's sound (a demo clip, a web page) | ✅ | The app's sound on its own strip; for a web page, a browser other than Safari |
 | Send the program into a video call as a camera | ❌ | No virtual camera output |
 | Speaker notes beside the program | 🟡 | The Notes plug-in pane; no prompter |
 | Record for upload later | ✅ | `.mov`/`.mp4`, the Library's Recordings tab |
@@ -368,7 +369,7 @@ face camera and a second camera looking down at the table.
 | Price and deal titles, changed on air | 🟡 | Text files as layers; no title templates and no quick way to change a price live |
 | A countdown for a timed deal | ✅ | The countdown generator as a layer: a duration, started, paused, and reset in Input Settings |
 | Orders and questions on screen | ❌ | No web page input |
-| Portrait for phone viewers and landscape for others, at once | ❌ | One program format per show |
+| Portrait for phone viewers and landscape for others, at once | ❌ | One program format per show; a 9:16 crop guide on the monitors helps frame for both |
 | Jump to the product shot quickly | 🟡 | ⌘1–⌘9, while Tingra is in front |
 | Several services at once | ✅ | Multiple destinations |
 
@@ -384,12 +385,12 @@ up. (Council and board meetings, with their legal duties, are persona 17.)
 | Need | Status | Notes |
 |---|---|---|
 | Several cameras, capture cards included | ✅ | Capture cards appear as cameras |
-| Pan, tilt, and zoom a camera | 🟡 | USB cameras in Tingra Cameras; not in the main app; no network camera control |
+| Pan, tilt, and zoom a camera | 🟡 | USB cameras that offer it, in Input Settings or Tingra Cameras; no network camera control |
 | The same setup every week | ✅ | Projects, presets, shots, autosave |
-| Preview, then take; fade to black | ✅ | Preview and program, Take on Return, ⇧⌘B |
+| Preview, then take; fade to black | ✅ | Preview and program, Take on ⌘↩, ⇧⌘B |
 | Sound from the house desk | ✅ | An audio interface appears as an input |
 | Lyrics and scripture on screen | 🟡 | Text and Markdown files; no lyric or slide feed, no title templates |
-| A feed from the slides computer over the network | 🟡 | An NDI source as an input, through the Tingra Network Video plug-in; built, not released |
+| A feed from the slides computer over the network | 🟡 | An NDI source as an input, through the NDI plug-in |
 | Walk-in music before the start | 🟡 | An audio file on its own channel strip, looping until muted; no playlist |
 | A countdown before the start | ✅ | The countdown generator as a layer, counting to a time of day or through a duration |
 | Start at a set time | ❌ | Not on record |
@@ -408,12 +409,12 @@ and "just talking". Often streams to more than one service, and makes short
 portrait clips. Tabletop and board game streams belong here too, with an
 overhead camera and players who may join from afar.
 
-**To succeed:** system and app audio, chroma key, global hotkeys, overlays above every shot, and a web page input. Each is M or L; the size is in the number of pieces. **Size:** M to L, many.
+**To succeed:** chroma key, global hotkeys, overlays above every shot, and a web page input. Each is M or L; the size is in the number of pieces. **Size:** M to L, many.
 
 | Need | Status | Notes |
 |---|---|---|
 | Capture the game's window or display | ✅ | Window and display inputs |
-| Game sound and voice-chat sound | ❌ | No system or app audio input: the biggest gap for this persona |
+| Game sound and voice-chat sound | ✅ | Each app on its own strip, with its own fader |
 | Face cam, cropped, framed | ✅ | Crop and Frame effects |
 | An overhead camera on a table or board | ✅ | Any camera, as its own shot |
 | Players joining from afar | ❌ | No call-in path |
@@ -422,10 +423,10 @@ overhead camera and players who may join from afar.
 | A logo or frame above every shot | 🟡 | A layer in each shot; no overlay that sits above all shots |
 | Alerts, chat, goal bars (web widgets) | ❌ | No web page input |
 | Switch shots while the game has focus | ❌ | ⌘1–⌘9 work only while Tingra is in front; no global hotkeys |
-| A button deck or other control surface | 🟡 | Nothing direct; an app-tier plug-in could drive one through the app's `shot_take` and `preview_set` tools |
+| A button deck or other control surface | ❌ | An app-tier plug-in could drive one through the app's `shot_take` and `preview_set` tools, but outside authors cannot ship one yet (persona 12) |
 | Video transitions (stingers) | ❌ | Cut, dissolve, wipe, and shader transitions only |
 | Several services at once | ✅ | Multiple destinations, each with its own reconnect |
-| Landscape and portrait at the same time | ❌ | Portrait sizes exist, but one program format per show |
+| Landscape and portrait at the same time | ❌ | Portrait sizes exist, and a 9:16 crop guide, but one program format per show |
 | Save the last 30 seconds (replay buffer) | ❌ | Not on record |
 | Low cost while the game runs | ✅ | GPU-resident frames, hardware compression |
 
@@ -463,14 +464,14 @@ the software.
 
 | Need | Status | Notes |
 |---|---|---|
-| Slides from the presenter's computer | 🟡 | Through a capture card, which appears as a camera, or over the network as an NDI source; that plug-in is built, not released |
+| Slides from the presenter's computer | 🟡 | Through a capture card, which appears as a camera, or over the network as an NDI source, through the NDI plug-in |
 | Remote speakers | ❌ | No call-in path; WHIP/WHEP waits on `RTCHaishinKit` |
 | The company's look on every shot | 🟡 | Layers in each shot; no overlay above all shots, no title templates |
 | Captions | ❌ | Not on record |
 | Stream to a private server | ✅ | A custom RTMP(S) or SRT destination |
 | A countdown before the start | ✅ | The countdown generator as a layer, counting to a time of day or through a duration |
 | Audience questions on screen | ❌ | No web page input |
-| Installed and set up by IT on managed Macs | 🟡 | A signed, notarized `.pkg` for the CLI; managed settings for the app not on record |
+| Installed and set up by IT on managed Macs | 🟡 | A signed, notarized disk image for the app and `.pkg` for the CLI; managed settings not on record |
 | Stream keys kept out of logs and files | ✅ | Keychain storage, redaction at every boundary |
 | A recording for those who missed it | ✅ | Local recording |
 
@@ -480,7 +481,7 @@ Sports, conferences, weddings, concerts, tournaments: a small crew, many
 cameras, sometimes a feed sent to a far site over SRT. Expects the tools of a
 broadcast switcher.
 
-**To succeed:** ISO recording, replay, NDI output, and tally, among others. **Size:** several L.
+**To succeed:** ISO recording, replay, and the NDI plug-in's release, among others. **Size:** several L.
 
 | Need | Status | Notes |
 |---|---|---|
@@ -493,10 +494,10 @@ broadcast switcher.
 | A file per camera (ISO recording) | ❌ | Not on record |
 | Instant replay | ❌ | Not on record |
 | Scoreboards and data-driven graphics | ❌ | No title engine or web page input |
-| NDI in and out | 🟡 | In: built in the Tingra Network Video plug-in, not released. Out: planned in the same plug-in |
-| Tally lights on the cameras | ❌ | Planned for NDI sources (PLUGINS.md, Decision 63); nothing for other cameras |
+| NDI in and out | 🟡 | Both built, in the NDI plug-in |
+| Tally lights on the cameras | 🟡 | NDI sources, through the NDI plug-in; nothing for other cameras |
 | Delay a slow input's sound | ❌ | Planned: sync offset, not built |
-| Solo, sends, and extra buses for crew feeds | ❌ | Planned as later mixer slices |
+| Solo, sends, and extra buses for crew feeds | 🟡 | Solo is built; sends and extra buses are planned as later mixer slices |
 | One audio track per language, for interpreters | ❌ | The stream and the recording carry one stereo mix |
 | A log to review after the show | ✅ | Log window, log file, stream history |
 | A hardware control surface | ❌ | Not on record |
@@ -512,8 +513,8 @@ small companies.
 | Need | Status | Notes |
 |---|---|---|
 | Switch shots from another device | ❌ | MCP is local by design: a per-user Unix socket, and MCP.md forbids a TCP listener. Remote control needs a design decision first |
-| The producer sees the program | ❌ | Nothing leaves the Mac but the stream; a `program.snapshot` tool is planned for agents |
-| Cues from the producer to the talent | ❌ | Not on record; an app-tier plug-in could add one |
+| The producer sees the program | 🟡 | By watching the stream, with its delay, or on the same network by NDI output, through the NDI plug-in |
+| Cues from the producer to the talent | ❌ | Not on record |
 | Both work on one project | ❌ | One project, open on one Mac |
 | Control from a phone or tablet | ❌ | Not on record; Tingra is Mac-only |
 | An AI agent as the producer | ❌ | An agent reaches the daemon, not the app's shots (persona 1) |
@@ -527,49 +528,62 @@ principles). They are listed here so the question stays answered.
 ## The gaps, easiest first
 
 Sized as above. Within a size, the gaps that block more personas come first.
-"Blocks" lists the personas whose tables name the gap.
+"Blocks" lists the personas whose tables or **To succeed** lines name the gap.
 
 | Gap | Size | Blocks | Tracked? |
 |---|---|---|---|
-| Publish the plug-in SDK | — | 12 | Yes, TODO.md; no code, a step for Larry |
-| Reconnect without a limit | S | 5 | No |
+| Release the NDI plug-in: inputs, output, and tally | — | 15, 18, 19, 20 | Yes, TODO.md; built, the release is left |
+| Reconnect without a limit, in the CLI and the app | S | 2, 5 | No |
 | A `record` command in the CLI | S | 3 | No |
-| Flip the picture left to right | S | 7 | No |
+| Leaving chosen windows out of a display capture | S | 4 | No |
+| A notice when an unattended stream stops | S | 5 | No |
+| Flip the picture left to right, for viewers | S | 7 | No |
+| Check that window capture keeps transparency | S | 9 | No |
 | EQ as an audio effect | S | 11 | No |
-| Check whether window capture keeps transparency | S | 9 | Not on record |
-| System and app audio capture | M | 4, 6, 9, 10, 13, 16 | No |
-| Global hotkeys | M | 4, 7, 14, 16 | No |
-| Sync offset | M | 8, 11, 15, 19 | Yes, CLOCK.md |
-| Playlists, and clips that play once or pause | M | 6, 7, 10, 15 | Play-once is a planned slice |
+| Global hotkeys | M | 4, 7, 9, 14, 16 | No |
+| Sync offset | M | 8, 11, 15, 19 | Yes, TODO.md and CLOCK.md |
+| Playlists, and clips that play once or pause | M | 6, 7, 10, 15 | Play-once is a planned slice, TODO.md |
 | Ducking: music or a clip dips under a voice | M | 6, 7, 10 | No |
 | Starting on its own: at login, or at a set time | M | 5, 15, 17 | No |
-| Chroma key and background removal | M | 2, 9, 16 | Keying defined in GLOSSARY.md only |
+| Chroma key and background removal | M | 2, 9, 16 | Keying named in GLOSSARY.md only |
+| A simple mode or a guided first run | M | 2, 15, 17 | No |
 | Overlays above every shot | M | 16, 18 | Defined in GLOSSARY.md only |
-| Choosing channels on a multichannel audio interface | M | 8, 17 | Not on record |
-| Pausing and splitting a recording | M | 3, 17 | No |
+| Choosing channels on a multichannel audio interface | M | 8, 17 | No |
+| Pausing, splitting, and trimming a recording | M | 3, 17 | No |
 | Automixer for many open mics | M | 11, 17 | No |
 | Chapter marks in a recording | M | 13, 17 | No |
-| Camera controls in the main app | M | 2, 15 | Yes, TODO.md |
-| A time stamp over the camera in a CLI stream | M | 5 | No; the generator is built (ARCHITECTURE.md, "The time generators"), the CLI does no compositing |
+| Letting an agent see the program (`program.snapshot`) | M | 1 | Yes, TODO.md |
+| Compositing in the CLI: shots, or a time stamp over the camera | M | 1, 5 | CLI.md names it as a later addition |
+| Starting a CLI stream's camera again after a replug | M | 5 | No |
 | An effect chain on the master, so a limiter can hold the whole mix | M | 6 | No; DONE.md names it as what re-opens the master section |
+| Sound that follows a mic's own camera, and cuts to whoever is talking | M | 11 | The sound half is a planned slice, TODO.md |
+| App-tier plug-ins from outside authors | M | 7, 12, 16 | Yes, PLUGINS.md, "Phase 3" |
+| Drawing or pointing on the screen, and a prompter | M | 13 | No |
+| Pan, tilt, and zoom for network cameras | M | 15 | No |
+| Video transitions (stingers) | M | 16 | No |
 | Settings IT can manage on many Macs | M | 18 | No |
+| Sends and extra buses | M | 19 | Yes, TODO.md |
 | Title templates, changed on air (lower thirds, lyrics, prices, scores) | L | 3, 11, 14, 15, 17, 18, 19 | Titles defined in GLOSSARY.md only |
-| Web page input (alerts, chat, orders, scoreboards) | L | 4, 10, 14, 16, 18, 19 | No |
-| Macros and control surfaces | L | 1, 15, 16, 17, 19 | Macros defined in GLOSSARY.md only |
+| Web page input (alerts, chat, orders, scoreboards) | L | 4, 9, 10, 14, 16, 18, 19 | No |
+| Macros and control surfaces | L | 1, 7, 15, 16, 17, 19 | Macros defined in GLOSSARY.md only |
 | Captions | L | 13, 15, 17, 18 | No |
 | ISO and per-track recording, one track per language included | L | 8, 11, 19 | No |
-| NDI output, and the NDI plug-in's release | L | 15, 18, 19 | Yes, TODO.md |
 | Virtual camera output | L | 7, 13 | No |
 | Landscape and portrait at the same time | L | 14, 16 | No |
 | Replay | L | 16, 19 | No |
 | Noise removal | L | 11 | No |
+| The plug-in gallery | L | 12 | Yes, TODO.md; proposed, awaiting approval |
 | Remote guests and call-in | XL | 11, 16, 17, 18 | WHIP/WHEP waits on `RTCHaishinKit` |
-| SRT reconnect after a dropped link | XL | 1, 5, 19 | Yes, TODO.md; waits on HaishinKit |
+| SRT reconnect after a dropped link | XL | 1, 2, 5, 19 | Yes, TODO.md; waits on HaishinKit |
 | An agent connection to the app | XL | 1, 7, 20 | No; agents reach only the daemon, and the app's tools answer only its extensions; needs a decision |
+| Sound from Safari and other WebKit apps | XL | 4, 10, 13 | Recorded in ARCHITECTURE.md; one process plays for all of them |
 | Remote control from another device | XL | 20 | No, and MCP.md forbids a TCP listener; needs a decision |
 
-Where Tingra already leads: a native Mac app with a GPU-resident path, several
-services at once with per-destination reconnect, recovery after a crash, and,
-above all, control by scripts and AI agents through the CLI and MCP, where
-Tingra stands apart. The plug-in design gives persona 12 a path to fill the
-gaps above without waiting on the core.
+## Where Tingra already leads
+
+A native Mac app with a GPU-resident path, several services at once with
+per-destination reconnect, an application's sound captured without a loopback
+driver, recovery after a crash, and, above all, control by scripts and AI
+agents through the CLI and MCP, where Tingra stands apart. The published SDK
+gives outside authors a path to fill the engine's gaps above, such as effects,
+inputs, and outputs, without waiting on the core.

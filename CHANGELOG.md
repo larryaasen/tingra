@@ -1,6 +1,34 @@
 # Next
 
-- Added CHANGELOG.md to this project.
+# 0.3.0 12/31/2026
+
+- engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
+- engine: Added the optional applications key to the project document.
+- repo: Added code coverage to the CI unit test jobs, reported per package and app to Codecov.
+- repo: Documented the monitor overlays design, PLUGINS.md Decisions 52 to 57.
+- engine: Added TingraMonitorPlugIns, the first-party monitor overlays, and the optional monitorOverlays key.
+- engine: Fixed the zebra render test, whose 0.5 grey sat on an 8-bit rounding tie and read back as 127.
+- repo: Required running the unit tests of each changed package and app after every code change.
+- repo: Added scripts/test-packages.sh, which runs swift test in every package, or in the ones named.
+- repo: CI now builds and tests TingraJSONRPC and TingraAppPlugInKit, which its package list had left out.
+- engine: Bounded every input's frame and audio streams, so a stalled consumer cannot grow memory.
+- engine: Registered the display reconfiguration callback on the main actor, like the workspace observers.
+- repo: Added a layer diagram to the README and ARCHITECTURE.md, with the HTML page it is drawn from.
+- repo: Added Tingra.app's release, a notarized disk image and tingra cask, cut with the CLI by release.sh.
+- engine: Added solo and a monitor feed of its own to AudioMixer, so solo never reaches the program.
+- repo: Added render-tingra.swift, the SceneKit source of Tingra's icon, with its variants and a USDZ export.
+- repo: Tingra.app's icon is now an Icon Composer file, AppIcon.icon, replacing AppIcon.appiconset.
+- repo: Documented the NDI plug-in design, PLUGINS.md Decisions 58 to 66.
+- engine: Replaced the fixed rtmp, rtmps, and srt scheme lists with OutputRegistry.servedSchemes.
+- engine: Added receivers to the stream.stats event, for an output that reports them.
+- repo: Documented the NDI input as built, and how a network sender's clock stays out of timestamps.
+- repo: Added the rule for where NDI may be named: never in Tingra.app, elsewhere only as an example.
+- engine: The shot renderer now writes program frames in the color space their BT.709 tags name.
+- engine: Fixed a movie playback test that waited forever when a slow runner dropped a frame.
+- engine: Added attributions to PlugInLoadReport entries, and PlugIn.shownAttributions to TingraHost.
+- repo: CI now checks every package in one job and both apps in another, needing 2 xcode-27 runners, not 21.
+- repo: Reviewed PERSONAS.md against the shipped app, correcting its statuses, sizes, and list of gaps.
+
 - app: You can now take a shot to program with one click by setting Shot Click to Take to Program.
 - app: Tally borders are now 1 point wide everywhere, and you can change their width from the View menu.
 - app: You can now hide the shot bank or the mixer from the View menu.
@@ -41,32 +69,7 @@
 - app: A plug-in's attributions, such as a trademark line and its link, now show in its settings pane.
 - cli: The plug-ins listing now shows each plug-in's attributions, as attributions under --json.
 
-- engine: Added TingraApplicationAudio, a standalone library capturing an application's sound by process tap.
-- engine: Added the optional applications key to the project document.
-- repo: Added code coverage to the CI unit test jobs, reported per package and app to Codecov.
-- repo: Documented the monitor overlays design, PLUGINS.md Decisions 52 to 57.
-- engine: Added TingraMonitorPlugIns, the first-party monitor overlays, and the optional monitorOverlays key.
-- engine: Fixed the zebra render test, whose 0.5 grey sat on an 8-bit rounding tie and read back as 127.
-- repo: Required running the unit tests of each changed package and app after every code change.
-- repo: Added scripts/test-packages.sh, which runs swift test in every package, or in the ones named.
-- repo: CI now builds and tests TingraJSONRPC and TingraAppPlugInKit, which its package list had left out.
-- engine: Bounded every input's frame and audio streams, so a stalled consumer cannot grow memory.
-- engine: Registered the display reconfiguration callback on the main actor, like the workspace observers.
-- repo: Added a layer diagram to the README and ARCHITECTURE.md, with the HTML page it is drawn from.
-- repo: Added Tingra.app's release, a notarized disk image and tingra cask, cut with the CLI by release.sh.
-- engine: Added solo and a monitor feed of its own to AudioMixer, so solo never reaches the program.
-- repo: Added render-tingra.swift, the SceneKit source of Tingra's icon, with its variants and a USDZ export.
-- repo: Tingra.app's icon is now an Icon Composer file, AppIcon.icon, replacing AppIcon.appiconset.
-- repo: Documented the NDI plug-in design, PLUGINS.md Decisions 58 to 66.
-- engine: Replaced the fixed rtmp, rtmps, and srt scheme lists with OutputRegistry.servedSchemes.
-- engine: Added receivers to the stream.stats event, for an output that reports them.
-- repo: Documented the NDI input as built, and how a network sender's clock stays out of timestamps.
-- repo: Added the rule for where NDI may be named: never in Tingra.app, elsewhere only as an example.
-- engine: The shot renderer now writes program frames in the color space their BT.709 tags name.
-- engine: Fixed a movie playback test that waited forever when a slow runner dropped a frame.
 - app: A sidebar row's tap event now says if it came from a click, Space, or an assistive technology.
-- engine: Added attributions to PlugInLoadReport entries, and PlugIn.shownAttributions to TingraHost.
-- repo: CI now checks every package in one job and both apps in another, needing 2 xcode-27 runners, not 21.
 
 # 0.2.0 12/31/2026
 
